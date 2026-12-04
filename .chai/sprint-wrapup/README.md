@@ -47,9 +47,9 @@ Return the report as an ordinary reply in that same private conversation, or as 
 
 ## Run and review
 
-Register or explicitly load the entrypoint and all referenced files from the same reviewed commit. Supply the real runtime inputs separately. A suitable request is:
+Register or explicitly load the entrypoint and all referenced files from the same pinned commit. Supply the real runtime inputs separately. A suitable request is:
 
-> Load the reviewed pilot-v3.1 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
+> Load the pinned pilot-v3.1 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
 
 The minimum is a usable closed candidate and a successful issue query for it, even when that query returns no visible records or only a partial listing. Collect all accessible pages and relevant evidence where supported. Explain unfinished collection and do not claim the whole sprint was analysed.
 
@@ -74,6 +74,8 @@ Review the findings against their sources, check provisional-selection wording a
 
 Verified latest-closed selection, historical metrics, private configuration persistence, channel delivery and cross-run scheduling controls remain later validation work.
 
-## Review the pilot branch
+## Use the manual pilot PR
 
-For this manual pilot, use a reviewed commit on the organisation-owned pilot branch and pin that SHA when invoking Chai. A merge into the default branch is not required for the manual test. Branch updates do not change an already pinned revision. Keep private runtime values in the authorised conversation or private task configuration.
+Chai support confirmed that this manual pilot can use an open PR targeting the organisation repository, with the exact PR head commit SHA and entrypoint path. A formal GitHub review or merge into the default branch is not required for this manual preview. All four workflow files must be readable at that same commit.
+
+Send the PR link, full head SHA and entrypoint path when invoking Chai. Branch updates do not change an already pinned revision. Keep private runtime values in the authorised conversation or private task configuration. This manual-pilot confirmation does not establish the requirements for registering a production skill or scheduled task.

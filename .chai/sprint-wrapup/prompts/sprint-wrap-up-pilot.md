@@ -4,7 +4,7 @@ Rules version: pilot-v3.1.
 
 Generate the five-section preview from verified dated evidence, with explicit limitations. This version accepts provisional sprint selection and excludes status-at-closure delivery totals.
 
-## Load the reviewed files
+## Load the pinned files
 
 Load these files from the same repository commit as this entrypoint:
 

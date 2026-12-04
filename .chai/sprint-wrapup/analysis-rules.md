@@ -6,7 +6,7 @@ Use these rules with [config.json](config.json), private runtime inputs and the 
 
 ## Minimum inputs and execution
 
-Load the reviewed files together. Use the existing authenticated integrations and preserve raw result references where available. Do not use unauthenticated URL failures to diagnose the configured integration's permissions. If a read is not exposed, describe the missing operation; do not invent an endpoint, credential route or grant requirement.
+Load the pinned files together. Use the existing authenticated integrations and preserve raw result references where available. Do not use unauthenticated URL failures to diagnose the configured integration's permissions. If a read is not exposed, describe the missing operation; do not invent an endpoint, credential route or grant requirement.
 
 The minimum for a preview is:
 
