@@ -1,0 +1,39 @@
+{
+  "rulesVersion": "pilot-v3.1",
+  "mode": "manual",
+  "previewOnly": true,
+  "publishByDefault": false,
+  "allowProvisionalSprintSelection": true,
+  "includeStatusAtClosureTotals": false,
+  "runtimeInputs": [
+    "jiraSite",
+    "boardId",
+    "sourceChannel",
+    "outputChannel"
+  ],
+  "sprintSelection": "latest-closed",
+  "reportingTimezone": "UTC",
+  "maxFindingsPerSection": 5,
+  "maxSuggestedActions": 5,
+  "columns": [
+    "What went well",
+    "What didn’t go well",
+    "Where are you stuck / confused? Challenges / Blockers?",
+    "What have you learnt?",
+    "Action"
+  ],
+  "files": {
+    "entrypoint": "prompts/sprint-wrap-up-pilot.md",
+    "analysisRules": "analysis-rules.md",
+    "reportTemplate": "report-template.md"
+  },
+  "_notes": {
+    "runtimeInputs": "Provide real values privately in the current request or approved private task instructions. An ignored local file is not available to a remote bot.",
+    "sprintSelection": "Resolve afresh on every invocation. If listing completeness or ranking metadata cannot be established, label the selected returned closed candidate provisional.",
+    "preview": "Return the proposed report only in the existing authorised private conversation. Do not create a channel report, new report thread, or schedule.",
+    "counts": "A retrieved-record count is not a sprint or delivery total. Omit all status-at-closure delivery totals in this version.",
+    "evidence": "Use timestamped evidence within the selected sprint window. Current issue status and current CI badges are not historical proof.",
+    "files": "Paths are relative to this config file's directory (.chai/sprint-wrapup/). Load all package files from the same reviewed repository commit. Private runtime inputs are separate.",
+    "paging": "Use native continuation or validated all-seen ID/key exclusions; a key-range cutoff is not proof of cross-project completeness."
+  }
+}
