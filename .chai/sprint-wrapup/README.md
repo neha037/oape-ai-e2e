@@ -2,7 +2,7 @@
 
 Prepare a manual, five-section retrospective preview from verified dated evidence. The pilot uses accessible Jira issues and comments, linked PR/CI records, and relevant discussions. It discloses incomplete sources and omits status-at-closure delivery totals.
 
-Source repository: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Entrypoint: [prompts/sprint-wrap-up-pilot.md](prompts/sprint-wrap-up-pilot.md). Rules version: pilot-v3.1.
+Source repository: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Entrypoint: [prompts/sprint-wrap-up-pilot.md](prompts/sprint-wrap-up-pilot.md). Rules version: pilot-v3.2.
 
 Repository entrypoint for Chai: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilot.md`.
 
@@ -10,7 +10,7 @@ Repository entrypoint for Chai: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilo
 
 Chai gathers evidence through its existing integrations, preserves result references, uses its available Python analysis runtime for record checks and calculations, and writes a preview in the existing authorised private conversation.
 
-The preview keeps all five retrospective sections. A section with no qualifying evidence uses an explicit empty state. Missing board-column configuration, issue changelogs or Slack coverage no longer prevents a preview from supported dated evidence.
+The preview keeps all five retrospective sections with up to three findings per non-action section and explicit empty states. A private appendix holds coverage, review provenance and acceptance checks. Missing board-column configuration, issue changelogs or Slack coverage does not prevent supported findings.
 
 The repository supplies instructions, a [report template](report-template.md), [analysis rules](analysis-rules.md) and generic [configuration](config.json). It does not contain an automated collector or a required Python helper script. The live pilot must still be exercised and reviewed.
 
@@ -49,11 +49,25 @@ Return the report as an ordinary reply in that same private conversation, or as 
 
 Register or explicitly load the entrypoint and all referenced files from the same pinned commit. Supply the real runtime inputs separately. A suitable request is:
 
-> Load the pinned pilot-v3.1 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
+> Load the pinned pilot-v3.2 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
 
-The minimum is a usable closed candidate and a successful issue query for it, even when that query returns no visible records or only a partial listing. Collect all accessible pages and relevant evidence where supported. Explain unfinished collection and do not claim the whole sprint was analysed.
+The minimum includes the private runtime inputs, a usable closed candidate/window and a successful issue query, even when that query returns no visible records or only a partial listing. Follow supported inventory pagination and the bounded evidence scope below. Explain unfinished collection and do not claim the whole sprint was analysed.
 
 Review the findings against their sources, check provisional-selection wording and assess readability. The preview must remain useful without invented lessons, causal claims or delivery figures.
+
+## Review scope and stopping
+
+For each issue, inspect available context and supported comment pages, screen directly linked PR/MR metadata, and verify the dated linked evidence needed for candidate findings. Complete historical CI attempts, artifacts and unrelated timelines are outside the default scope. Missing evidence narrows or excludes a claim; it does not require endless investigation.
+
+Use batches of 15 and one mutually exclusive issue state: Reviewed to scope, Limited by unavailable evidence, Pending, or Not started. Limited means the other accessible required work is finished; Pending means accessible required work remains. All four counts reconcile to the retrieved inventory. This revision replaces ambiguous detailed/partial labels without automatically upgrading old work.
+
+Reuse verifiable source references and re-evaluate prior findings. On a new invocation resolve the sprint afresh; reuse only matching-window evidence. Stop when the retrieved set has no Pending or Not started issues, or state the actual execution limit and preserve remaining work privately. Do not requeue inaccessible sources without a changed condition.
+
+The main report contains short supported findings with direct citations. Keep new/reused provenance, review states, per-project counts and acceptance checks in the private appendix, with full issue lists in the private ledger. A passing lab exercise alone does not establish a lesson.
+
+## Pilot acceptance
+
+The private appendix evaluates workflow/window, inventory, review scope, evidence/classification, and presentation/boundary. Inventory or unfinished assessment can be Partial while supported findings remain useful. Source limitations stay visible, and an accurately qualified provisional sprint is allowed. These checks do not establish production scheduling or publication readiness.
 
 ## Review cases
 
@@ -66,7 +80,16 @@ Review the findings against their sources, check provisional-selection wording a
 - A comment was edited after closure: do not assert its current body was known at closure without a historical version.
 - A Slack thread timestamp is in range but individual message times are absent: use it for discovery, not as a dated finding.
 - Cross-project key-range continuation returns an empty batch: do not infer the original query is complete. Use native paging or validated seen-ID/key exclusions.
-- Some comments or PR pages remain unread: disclose reviewed issue keys and per-project retrieved/reviewed coverage; do not imply complete review.
+- An accessible required comment page is unread: mark the issue Pending and preserve the next read privately.
+- A required source is inaccessible after normal bounded retries and all other accessible work is finished: mark Limited by unavailable evidence; retain supported findings and stop requeueing it.
+- All required checks are complete but unrelated CI history is unread: Reviewed to scope is valid; do not claim exhaustive CI coverage.
+- An old partial label has no recoverable references: reassess it; do not upgrade from the label alone.
+- An issue is Pending but has a verified merge event: that event may support a scoped finding without upgrading the issue.
+- A finding groups several merges: cite and date each merge.
+- A lab validation passed without an explicit discovery: classify it as an outcome, not a lesson.
+- A mitigation predates a setback comment: preserve that order and do not invent the trigger.
+- An actual tool/runtime limit stops review: give the limit and reconciled remaining states; return the supported preview.
+- No accessible in-scope work remains: generate the report; do not continue into unrelated histories.
 - A later preview changes the retrieved count: reconcile the actual paging/query difference and correct the earlier completeness claim.
 - No usable discussions or lessons were found: retain the section and describe the evidence gap.
 - The future channel is not configured: return the preview in the current authorised DM.

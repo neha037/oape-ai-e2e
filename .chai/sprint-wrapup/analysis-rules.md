@@ -1,6 +1,6 @@
 # Sprint wrap-up analysis rules
 
-Rules version: pilot-v3.1.
+Rules version: pilot-v3.2.
 
 Use these rules with [config.json](config.json), private runtime inputs and the [report template](report-template.md). This revision produces a preview from supported dated evidence. It does not calculate status-at-closure delivery totals.
 
@@ -38,7 +38,7 @@ Resolve conflicting reporting-window data before using the candidate. If no usab
 
 Use the inclusive interval from candidate start through actual completion, normalised to UTC. Collection time may be later; the described event must belong to the reporting window.
 
-A finding needs a source identity, direct link, relevant event or message timestamp, and evidence supporting its actual wording. A current field is not automatically a historical fact.
+A finding needs a source identity, direct link, relevant event or message timestamp, and evidence supporting its actual wording. Each independently stated event in a grouped finding needs its own citation and date; a generic issue or repository link does not establish several unnamed merges or runs. A current field is not automatically a historical fact.
 
 - Immutable event timestamps, such as a PR's recorded merge time or a CI run's finish time, may support that specific event.
 - A current issue status, assignee, PR head, check badge or required-check flag must not establish its state at closure.
@@ -65,11 +65,42 @@ If a prior preview's count changes, explain the observed change in query, paging
 
 If issue paging stops early or completion cannot be verified, label issue-list coverage Partial or Unknown. A successful first page is enough for a limited preview, but not a claim that the whole sprint was analysed. A successful zero-result query means no issues were returned to this integration; it does not prove the team did no work.
 
-Keep a review ledger separating retrieved issues from issues whose comments/links received detailed inspection. Record reviewed issue IDs/keys, partial or unreviewed items, and per-project retrieved/reviewed counts when available. Do not equate a complete issue listing with complete evidence review; identify projects with no detailed review.
+### Bounded review scope
 
-Collect comment pages and linked PR/CI evidence for the retrieved issues as far as supported. Attempt complete relevant comment threads and additional PR/timeline pages where available. If time, tool limits or failed reads leave records uninspected, describe the reviewed scope and remaining pages. Do not silently cap collection or imply that a sample is exhaustive.
+Apply the same finite review scope to each retrieved issue:
 
-Current-head checks and a bounded PR timeline are not historical coverage of all commits. Use a specific dated run or event for the claim it supports. A short log excerpt cannot prove the absence of other failures or a full root cause.
+1. Read the available issue context, including description, fields and direct source links. Current context helps discovery; only eligible dated evidence supports historical claims.
+2. Read the supported comment pages through their terminal page, or record the particular read/continuation that is unavailable. An excerpt is insufficient when the full text or another page remains accessible and is needed for the review.
+3. Screen directly linked PR/MR metadata for relevant outcomes and dates. Do not recursively follow every link. Open linked documents, specific review/timeline events or dated CI runs when needed to establish, qualify or resolve a candidate finding.
+4. For each candidate finding, verify the actual claim, source link and eligible timestamp. Check the relevant revision/run when making a CI claim. Narrow or omit unsupported wording. A verified merge can stand without a claim about CI.
+5. Record the completed reads, candidate disposition and remaining source gaps. An issue with no qualifying finding can finish this scope; it need not produce a report bullet.
+
+Complete PR timelines, every historical CI attempt, full logs and artifacts are outside the default scope. Inspect them only when a candidate claim depends on them, such as an asserted root cause, repeated failure or resolution. Do not make a broader claim to justify expanding collection. A short log excerpt cannot prove a complete root cause or the absence of other failures.
+
+### Review states and source gaps
+
+Use exactly one of the configured states for every retrieved issue:
+
+- **Reviewed to scope**: all required reads and candidate checks in the bounded scope are complete. Optional untouched histories do not prevent this state.
+- **Limited by unavailable evidence**: all other accessible in-scope work is complete, but a required source/read is denied, not exposed, missing, or still unavailable after the provider's normal bounded retry guidance. Record the attempted read and its effect. This is a terminal source limit for the current run, not a claim of complete evidence.
+- **Pending**: assessment has started, but accessible in-scope work remains unread or unfinished, including work stopped by an execution budget. List the next required reads; also record any known source gaps.
+- **Not started**: only retrieval/listing has occurred; the issue has not received an assessment.
+
+An unavailable optional artifact is not a missing required read. An inaccessible analysis document needed to determine a reported blocker's resolution is a source limit: the report may still describe the dated blocker and explicitly leave resolution unverified. Do not repeatedly requeue an unavailable source without a changed access condition.
+
+Progress and finding validity are separate. A verified event from a Pending or Limited issue may support a carefully scoped finding; it does not upgrade that issue's review state. A Reviewed issue may yield no finding. Never rename all prior partial issues as Reviewed merely because this revision narrows the scope.
+
+Keep a private issue ledger with issue ID/key/project, sprint/window, state, inspected source/page references, comment continuation evidence, candidate findings and dispositions, unavailable reads, and remaining accessible work. For each finding also retain provenance: newly checked or reused from a verified earlier source record. Reconcile the unique states per project and globally: Reviewed to scope + Limited by unavailable evidence + Pending + Not started = retrieved records. Deduplicate shared PRs/runs without dropping their associated issues. Do not equate a complete issue listing with complete evidence review.
+
+### Batches, reuse and stopping
+
+Process the configured 15 issues per batch without asking for approval between batches. Cover projects without an assessment first, then work through remaining Pending and Not started issues in a reproducible order. Do not repeatedly revisit issues already Reviewed or Limited unless a contradiction or new accessible evidence requires it.
+
+Reuse retained raw records/evidence references only when their source identity, selected sprint/window and actual review scope can be verified. Earlier report prose and old detailed/partial labels alone are insufficient. Re-evaluate the evidence and candidate classification under this revision, including prior lessons. If references cannot be recovered, mark the affected work Pending or Not started and collect it again. On a new invocation resolve the sprint afresh; if it changes, start a separate ledger and do not mix windows. An explicit continuation of the same run keeps its sprint/window.
+
+Stop collection when every retrieved issue is Reviewed or Limited, or an actual execution/tool limit prevents more required work. Explain the specific limit, progress and remaining reads when stopping early; do not invent a timeout. If there is no remaining accessible in-scope work, generate the preview now. Limited sources do not require endless continuation or prevent supported findings. Do not silently cap the issue population, hide unread accessible pages, or describe a partial inventory as a whole-sprint assessment.
+
+Current-head checks and a bounded PR timeline remain insufficient for historical checks across all commits. Describe only the specific dated event that was verified.
 
 Search the private discussion source with its supported filters. Fetch linked thread content where available and authorised. No hits with unknown coverage/freshness means no usable evidence was returned, not that no discussions occurred. Missing message timestamps or permalinks makes a hit a discovery lead, not a publishable dated finding.
 
@@ -99,13 +130,13 @@ Without reliable historical state, say “Blocker reported during the sprint; re
 
 Include an explicit discovery, decision, conclusion or lesson from an eligible comment, review, commit explanation or discussion. State what the source records and its supported implication.
 
-A ticket title, code merge or bug fix alone is not a documented lesson. Do not invent a team learning or sentiment to fill the section.
+A ticket title, code merge, bug fix, passing lab exercise or link to a learning guide alone is not a documented lesson. Name the explicit discovery, decision or conclusion and its recorded implication. A successful validation with no documented discovery belongs under What went well if supported. A dated release-plan decision can qualify as a decision; it is not evidence of a general policy or security disposition. Do not invent a team learning or sentiment or fill a quota; the empty state is valid.
 
 ### AC1 Follow-ups — Action
 
-Show documented follow-ups as Recorded action and process improvements inferred from findings as Suggested action. Each suggestion needs a finding and concrete next step. Keep at most the configured five suggestions; do not manufacture actions to fill the limit.
+Show documented follow-ups as Recorded action and process improvements inferred from findings as Suggested action. Each suggestion needs a finding and concrete next step. Use at most maxRecordedActions recorded actions and maxSuggestedActions suggestions from config.json; these are ceilings, not quotas.
 
-Use owners and target dates only when explicitly recorded for that action. Otherwise use “Owner/date not recorded” or “Owner/date to agree.” State only documented action progress; do not infer its state at closure from current Jira fields or create commitments.
+Use owners and target dates only when explicitly recorded for that action. Otherwise use “Owner/date not recorded” or “Owner/date to agree.” State only documented action progress; do not infer its state at closure from current Jira fields or create commitments. Preserve event order: a change that merged before a setback comment may address the same problem, but do not say that comment triggered the change without supporting evidence.
 
 ## Processing and synthesis
 
@@ -113,11 +144,27 @@ Chai collects through authenticated tools. Its available Python analysis runtime
 
 Prefer raw structured records or result references. Do not reconstruct whole pages from model memory or manually retype records to produce authoritative totals. If lossless extraction or reliable calculation is unavailable, omit the exact count and explain why; supported individual findings can remain.
 
-Group related observations and describe one PR/run outcome once even if several issues reference it. Retain each issue in the review record. Limit each non-action section to the configured five findings by default and acknowledge when the narrative is a selection.
+Group related observations and describe one PR/run outcome once even if several issues reference it. Retain each issue in the review record. Use at most maxFindingsPerSection findings per non-action section from config.json (three in this revision). These are ceilings, not quotas. Select useful supported findings and acknowledge the selection in the appendix.
 
 Every observation is labelled Recorded fact or Interpretation; actions are Recorded action or Suggested action. Interpretations need an eligible supporting fact and cautious wording. Do not rank individuals or speculate about team sentiment.
 
 Retain every exact section heading. Use the template's empty state when a section has no qualifying evidence, and keep missing-source limitations visible.
+
+## Report layout and acceptance checks
+
+Use the report template for a concise team-facing preview followed by a private coverage appendix in the same authorised conversation or private artifact. The main report contains the sprint/window, selection qualification, a two-sentence summary, five headings, short findings with dates/direct citations, and a brief material-limitations note. Keep genuine claim qualifications next to the claim.
+
+Move review states, carried-forward/new provenance, batch counts, query receipts, per-project coverage and workflow metadata to the appendix or private ledger. Do not put the full issue-key lists or raw source dumps into the team-facing report. Only cite a saved ledger location/reference that actually exists; otherwise preserve a compact continuation record privately and state the storage limit. Do not invent durable storage or cross-run recovery.
+
+Evaluate and report these checks as Pass, Partial or Fail with a short reason in the private appendix:
+
+- **Workflow and window**: all four workflow files use the same pinned commit/version; the candidate/window is consistent and fresh selection is qualified. A properly disclosed provisional selection is a Pass.
+- **Inventory**: valid pagination and deduplication support the visible-query count, or collection is explicitly Partial/Unknown. A missing completeness guarantee is Partial, not a fabricated total.
+- **Review scope**: every retrieved issue has one reconciled state based on inspected references. Reviewed and Limited issues have no remaining accessible required work. Pending/Not started makes coverage Partial. Source limits stay explicit even when accessible work is finished.
+- **Evidence and classification**: every published subclaim has an eligible date, a direct citation and supported wording. Unsupported findings are omitted or narrowed. Lessons require a documented discovery/decision; empty sections are valid.
+- **Presentation and boundary**: all five exact headings remain, the main report is concise, the private appendix contains coverage/provenance, and no publication, settings write, scheduling or historical delivery totals occurred.
+
+These checks assess this run and its retrieved scope. They do not prove access to restricted issues, exhaustive sprint selection or production readiness. A source limit does not automatically fail the pilot; unverifiable output claims do. Correct such claims before returning the report.
 
 ## Excluded metrics and output boundary
 
