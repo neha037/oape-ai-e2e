@@ -1,4 +1,4 @@
-"""Offline page-proof and work-queue controller for pilot-v3.6.
+"""Offline page-proof and work-queue controller for pilot-v3.7.
 
 No network, filesystem or publishing operations occur here.
 
@@ -8,7 +8,9 @@ inspect_sprint_pages(board_id, pages):
   otherwise metadata-light sequence. Never invent response fields.
 
 plan_run(manifest, report_text=None, coverage=None):
-  board_id, sprint_pages
+  board_id; sprint_selection defaults to latest-closed with sprint_pages.
+  user-selected instead needs user_selected_sprint and selection_ref.
+  classification_queue (optional) retains ambiguous imported outcome records.
   inventory_complete: bool, inventory_ref: actual retained result reference
   inventory_sprint_id, inventory: [{key, project}]
   reviews: [{key, state, evidence_refs: [ref], remaining_reads: [description],
@@ -128,6 +130,46 @@ def inspect_sprint_pages(board_id, pages):
                   foreign_excluded=foreign, owned_candidates=len(candidates))
 
 
+
+def inspect_selection(manifest):
+    """Validate either native latest-closed proof or explicit user selection.
+
+    user-selected needs user_selected_sprint in native field names, including
+    closed state, and selection_ref identifying the current authorised input.
+    Its user_selected status never proves board ownership or latest ranking.
+    """
+    if not isinstance(manifest, dict):
+        return {"status": "invalid", "reason": "manifest must be an object"}
+    mode = manifest.get("sprint_selection", "latest-closed")
+    if mode == "latest-closed":
+        result = inspect_sprint_pages(manifest.get("board_id"), manifest.get("sprint_pages", []))
+        return dict(result, mode=mode, latest_verified=result["status"] == "verified")
+    if mode != "user-selected":
+        return {"status": "invalid", "reason": "unknown sprint_selection mode"}
+    board = manifest.get("board_id")
+    row = manifest.get("user_selected_sprint")
+    ref = manifest.get("selection_ref")
+    if not _integer(board) or board == 0 or not isinstance(row, dict):
+        return {"status": "invalid", "reason": "user selection needs board_id and user_selected_sprint"}
+    if not isinstance(ref, str) or not ref.strip():
+        return {"status": "invalid", "reason": "user selection needs its authorised selection_ref"}
+    if (not _integer(row.get("id")) or row["id"] == 0
+            or row.get("state") != "closed" or not _integer(row.get("originBoardId"))
+            or row.get("originBoardId") != board
+            or not isinstance(row.get("name"), str) or not row["name"].strip()):
+        return {"status": "invalid", "reason": "user selection needs a closed sprint ID/name and matching supplied board"}
+    try:
+        if _instant(row.get("completeDate")) < _instant(row.get("startDate")):
+            raise ValueError("completion precedes start")
+    except (TypeError, ValueError) as error:
+        return {"status": "invalid", "reason": "invalid user-selected window: " + str(error)}
+    return {
+        "status": "user_selected", "mode": mode, "selected": dict(row),
+        "selection_ref": ref, "latest_verified": False,
+        "reason": "explicit user-selected closed sprint and window; no latest-sprint ranking claimed",
+    }
+
+
 def _strings(value):
     return isinstance(value, list) and all(isinstance(v, str) and v.strip() for v in value)
 
@@ -160,12 +202,12 @@ def plan_run(manifest, report_text=None, coverage=None):
         return output
     if not isinstance(manifest, dict):
         return decision("invalid", "manifest must be an object")
-    proof = inspect_sprint_pages(manifest.get("board_id"), manifest.get("sprint_pages", []))
+    proof = inspect_selection(manifest)
     if proof["status"] == "need_page":
         return decision("fetch_sprint_page", proof["reason"], request=proof["next_request"], selection=proof)
-    if proof["status"] != "verified":
+    if proof["status"] not in ("verified", "user_selected"):
         action = "capability_gap" if proof["status"] == "blocked" else "invalid"
-        return decision(action, proof["reason"], selection=proof, required_contract=proof["contract"])
+        return decision(action, proof["reason"], selection=proof, required_contract=proof.get("contract", "explicit closed-sprint selection and dated input reference"))
     if manifest.get("inventory_complete") is not True:
         return decision("collect_inventory", "finish the visible cross-project issue query", selection=proof)
     if (str(manifest.get("inventory_sprint_id")) != str(proof["selected"]["id"])
@@ -211,6 +253,12 @@ def plan_run(manifest, report_text=None, coverage=None):
             work.append(dict(key=item["key"], project=item["project"], state=row["state"],
                              phase="context" if row["state"] == STATES[3] else row.get("next_phase", "context"),
                              remaining_reads=row["remaining_reads"] or ["start the bounded issue assessment"]))
+    classification = manifest.get("classification_queue", [])
+    if (not isinstance(classification, list)
+            or any(not isinstance(row, dict) or not isinstance(row.get("id"), str)
+                   or not row["id"].strip() for row in classification)
+            or len({row["id"] for row in classification}) != len(classification)):
+        return decision("invalid", "classification_queue must contain unique outcome records")
     if work:
         batch_size = manifest.get("batch_size", 15)
         if not _integer(batch_size) or batch_size == 0:
@@ -222,6 +270,9 @@ def plan_run(manifest, report_text=None, coverage=None):
         batch = (unstarted + pending)[:batch_size]
         return decision("review_batch", "accessible required review work remains",
                         batch=batch, counts=dict(counts), selection=proof)
+    if classification:
+        return decision("classify_outcomes", "classify retained outcomes before drafting; do not drop them",
+                        outcomes=classification, counts=dict(counts), selection=proof)
     limited = counts[STATES[1]]
     common = dict(counts=dict(counts), selection=proof, collection_complete=limited == 0)
     if report_text is None:

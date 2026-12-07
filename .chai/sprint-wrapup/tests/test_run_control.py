@@ -287,5 +287,62 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual(CONTROL.plan_run(data)["next_action"], "invalid")
 
 
+class UserSelectedTests(unittest.TestCase):
+    def selected(self):
+        data = manifest()
+        data["sprint_selection"] = "user-selected"
+        data["user_selected_sprint"] = sprint()
+        data["selection_ref"] = "current authorised historical fixture request"
+        data.pop("sprint_pages")
+        return data
+
+    def test_selected_mode_needs_no_sprint_listing_and_never_claims_latest(self):
+        data = self.selected()
+        result = CONTROL.plan_run(data)
+        self.assertEqual(result["next_action"], "draft_report")
+        self.assertEqual(result["selection"]["status"], "user_selected")
+        self.assertFalse(result["selection"]["latest_verified"])
+        text = report()
+        self.assertTrue(CONTROL.plan_run(data, text, coverage(text))["may_render_report"])
+
+    def test_latest_mode_still_requires_native_terminal_page_proof(self):
+        data = self.selected()
+        data["sprint_selection"] = "latest-closed"
+        self.assertEqual(CONTROL.plan_run(data)["next_action"], "fetch_sprint_page")
+
+    def test_selected_mode_requires_explicit_reference(self):
+        data = self.selected()
+        data.pop("selection_ref")
+        self.assertEqual(CONTROL.plan_run(data)["next_action"], "invalid")
+
+    def test_unknown_mode_cannot_implicitly_select_a_sprint(self):
+        data = self.selected()
+        data["sprint_selection"] = "any"
+        self.assertEqual(CONTROL.plan_run(data)["next_action"], "invalid")
+
+    def test_wrong_board_open_state_and_invalid_identity_are_rejected(self):
+        for change in ({"originBoardId": 18}, {"originBoardId": 17.0}, {"state": "active"}, {"id": True}, {"name": ""}):
+            data = self.selected()
+            data["user_selected_sprint"].update(change)
+            self.assertEqual(CONTROL.plan_run(data)["next_action"], "invalid")
+
+    def test_selected_window_needs_timezone_and_nonnegative_duration(self):
+        for change in ({"startDate": "2031-01-01T00:00:00"}, {"completeDate": "2030-01-01T00:00:00Z"}):
+            data = self.selected()
+            data["user_selected_sprint"].update(change)
+            self.assertEqual(CONTROL.plan_run(data)["next_action"], "invalid")
+
+    def test_unclassified_outcomes_block_rendering_after_issue_review(self):
+        data = self.selected()
+        data["classification_queue"] = [{"id": "ambiguous", "kind": "validation_result"}]
+        self.assertEqual(CONTROL.plan_run(data)["next_action"], "classify_outcomes")
+        self.assertFalse(CONTROL.plan_run(data)["may_render_report"])
+
+    def test_unclassified_queue_must_have_unique_outcome_identities(self):
+        data = self.selected()
+        data["classification_queue"] = [{"id": "same"}, {"id": "same"}]
+        self.assertEqual(CONTROL.plan_run(data)["next_action"], "invalid")
+
+
 if __name__ == "__main__":
     unittest.main()

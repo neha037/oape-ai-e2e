@@ -1,6 +1,6 @@
 # Sprint wrap-up analysis rules
 
-Rules version: pilot-v3.6.
+Rules version: pilot-v3.7.
 
 Use these rules with [config.json](config.json), private runtime inputs and the [report template](report-template.md). This revision produces a preview from supported dated evidence. It does not calculate status-at-closure delivery totals.
 
@@ -11,7 +11,7 @@ Load the pinned files together. Use the existing authenticated integrations and 
 The minimum for a new analysis preview is:
 
 1. Supplied private Jira site and board identity, with the intended source and future output channels.
-2. A closed-sprint candidate with verified native pagination, board ownership and ranking from a fresh listing.
+2. A valid requested selection: latest-closed with native pagination/ownership/ranking proof, or an explicitly user-selected closed sprint with its supplied metadata, window and authorised input reference.
 3. A known candidate ID and a consistent start/actual-completion window.
 4. A successful issue query for that candidate. Partial pages are collection progress; the completed report needs a terminal inventory receipt.
 5. An authorised recipient for the private preview.
@@ -20,7 +20,11 @@ For a format-only continuation, use the existing authorised recipient, verifiabl
 
 The five report sections are retrospective headings. They are distinct from Jira workflow columns. A rightmost-column status mapping is not required for these headings; it would be required for historical Done metrics, which are excluded here.
 
-## Select and prove the sprint before review
+## Validate the requested selection before review
+
+Choose sprintSelection first. The default latest-closed mode requires the proof below; explicit user-selected mode follows its own contract without a sprint-list request. Never silently change modes to repair a capability gap.
+
+### Latest-closed mode
 
 Run inspect_sprint_pages from the pinned controller on raw authenticated closed-sprint pages. Request state=closed with supported startAt/maxResults. Preserve actual response startAt, values and isLast/total; do not synthesise missing page metadata from the requested limit or displayed row count. Advance by actual returned rows. A server can cap a requested 100 to 50; offsets must follow the response.
 
@@ -31,6 +35,16 @@ It excludes known foreign-origin rows and selects the greatest timezone-aware ac
 Required integration contract: authenticated GET /rest/agile/1.0/board/{boardId}/sprint with state=closed, startAt and maxResults, or an exposed equivalent retaining the raw offset/terminal receipts. The route describes the source operation, not a credential exchange or permission grant. A flattened native helper without these controls/receipts is insufficient. If no supported equivalent exists, return a compact integration gap before collecting all issues; identify the missing operation/fields for maintainers. Do not use browser cookies, unauthenticated fetches or a previous run's proof.
 
 A verified sprint must have consistent identity, closed state, ownership, start and actual completion. Record proof and selection time and keep its window fixed within the run. An explicitly requested provisional/unfinished debug preview is not a completed fresh-run test.
+
+### User-selected mode and attachment recovery
+
+An explicit user-selected request supplies closed sprint ID/name, board, start, actual completion and selection_ref. Call inspect_selection on sprint_selection=user-selected and user_selected_sprint in native field names. Successful user_selected status validates the supplied shape/window, not latest ranking or independent board ownership. Label the report User-selected historical sprint. This is a valid completed scoped run after the remaining gates pass; no native closed-sprint pages are required.
+
+For an attached inventory and diagnostic/canonical checkpoint, use scripts/resume_checkpoint.py. Open the real files, project their records losslessly into its documented inventory schema, and call prepare_resume. The exclusion receipts must prove identical sprint scope, all-seen exclusions and a successful empty final query. An older source pin is retained as provenance; use the currently loaded pin for this run. Reject mismatched site/board/sprint or out-of-inventory reviews. Missing rows become Not started; never force an expected count.
+
+Retain imported completed assessments and Limited states. Reviewed diagnostic rows' advisory caveats remain advisory_limits; required Limited gaps remain source_gaps. Retained scope labels are not independent verification: targeted contradictory evidence may reopen the affected record. No recoveryOpen marker is required. Unknown or ambiguous eligible outcome kinds remain in classification_queue; classify them from saved source evidence with apply_classifications and a recorded reason. They block final output until resolved. Archive excluded/context records rather than losing them, and preserve original source data. Active review state is authoritative over old progress prose.
+
+Update the returned manifest/ledger after every batch. export_checkpoint produces canonical data that the host must actually save privately. Canonical resumes preserve progress and classifications and clear only the previous invocation's stop, retained as history. A downloadable/manual handoff is not durable unattended execution. Normal latest-closed runs retain native page proof in supported host checkpoints.
 
 ## Reporting window and evidence eligibility
 
@@ -112,7 +126,7 @@ The manifest is the real inventory plus review rows with key, state, evidence_re
 
 After every batch, retain the updated manifest, outcome inventory, source cache and raw result references in supported private host/run storage. Record an actual checkpoint reference only if it exists. This is not proof of durable cross-run storage. Keep the selected sprint/window fixed on continuation; a fresh run resolves it again.
 
-Call plan_run after every update. review_batch means continue with the returned batch. Only a ready decision with may_render_report=true permits the completed report. The controller separately requires verified sprint-page proof, a terminal issue inventory tied to that sprint, no Pending/Not started records, and validation of the exact draft. Minimum inputs or enough selected findings are not stopping conditions.
+Call plan_run after every update. review_batch means continue with the returned batch. Only a ready decision with may_render_report=true permits the completed report. The controller separately requires valid selection for the requested mode (native sprint-page proof only for latest-closed), a terminal inventory tied to that sprint, no Pending/Not started records or unresolved outcome classifications, and validation of the exact draft. Minimum inputs or enough selected findings are not stopping conditions.
 
 A hard tool budget, runtime deadline or global provider/capability failure may require a checkpoint. Record stop kind, actual reason and an observed host/tool evidence_ref; do not invent a budget or call a voluntary early finish a hard limit. A single inaccessible source normally becomes Limited after other accessible work finishes, not a global stop. If a batch makes no progress, inspect the actual failed reads/capability gap rather than repeatedly rerunning it.
 
@@ -223,7 +237,7 @@ The detailed private coverage appendix is optional and shown only when explicitl
 
 Evaluate these checks on every run. Render their full Pass, Partial or Fail checklist only with a requested appendix; material limitations remain visible in the main report regardless:
 
-- **Workflow and window**: the four core workflow files, controller and validator use the same pin/version. A full new run has fresh terminal-page proof, verified selection and a consistent window. Missing preflight capability returns an integration gap before full review. Debug/format-only outputs never stand in for completed fresh runs.
+- **Workflow and window**: the four core files, controller, validator and checkpoint adapter use the same pin/version. Latest-closed requires native terminal-page proof and ranking/ownership; user-selected requires explicit supplied closed-sprint metadata/window and input provenance, without a latest claim. Imported checkpoint pins are migration provenance, not the current execution pin. Both modes require completed collection/review and exact-draft validation. Debug/format-only outputs never stand in for completed review.
 - **Inventory**: valid pagination and deduplication support the visible-query count, or collection is explicitly Partial/Unknown. A missing completeness guarantee is Partial. A format-only output reuses only verifiable inventory receipts and keeps the original collection scope/time.
 - **Review scope**: every inventory key has one reconciled state with evidence/remaining-work receipts. Reviewed and Limited have no accessible required work left. Pending/Not started returns to the controller queue; only a real evidenced limit yields a checkpoint. No completed report is emitted while those states remain.
 - **Evidence and classification**: every displayed subclaim has an eligible timestamp in the evidence record, a direct clickable citation in the main report and supported wording. Grouped events each have a citation. Unsupported findings are omitted or narrowed. Lessons need a documented discovery/decision; empty sections are valid. Plain-language attribution preserves the fact/interpretation distinction.

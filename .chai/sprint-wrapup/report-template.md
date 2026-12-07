@@ -1,6 +1,6 @@
 # Sprint wrap-up preview template
 
-Rules version: pilot-v3.6.
+Rules version: pilot-v3.7.
 
 Use with the [analysis rules](analysis-rules.md) and [config.json](config.json). Replace or omit all double-brace placeholders as instructed. The default output is a short summary, five retrospective sections containing the actual outcomes, and a short coverage note. Omit the project roundup/index unless explicitly requested. Include the detailed private appendix only when explicitly requested. Reply only in the existing authorised private conversation or private artifact.
 
@@ -15,7 +15,7 @@ Use with the [analysis rules](analysis-rules.md) and [config.json](config.json).
 - Keep claim-specific caveats in plain language beside the claim, such as “We could not verify the decision by sprint closure.” Do not remove important qualifications for readability.
 - Under Action distinguish recorded follow-ups from suggestions. Show documented owner/date values when useful; do not assign new owners, invent deadlines or use automatic mentions. One note for suggested owners/dates is enough.
 - Omit unknown/unreproducible counts or call them unknown; never substitute zero. Counts describe visible issue records, not completed deliveries. Historical delivery totals remain excluded.
-- Render the completed wrap-up only after the run controller returns ready with may_render_report=true. Pending/Not started work requires another batch or an evidenced checkpoint; a missing pagination capability requires an integration-gap diagnostic before full analysis. A format-only continuation preserves its existing sprint/window and source gaps. Include a short reformat note, not a fresh-analysis claim.
+- Render the completed wrap-up only after the run controller returns ready with may_render_report=true. Pending/Not started work requires another batch or an evidenced checkpoint; missing latest-closed pagination requires an integration-gap diagnostic in that mode. Explicit user-selected mode uses the supplied closed-sprint window and input provenance without listing sprints. A format-only continuation preserves its existing sprint/window and source gaps. Include a short reformat note, not a fresh-analysis claim.
 - Return readable content without authoring notes, placeholder braces or example fences. Include the appendix only on request, in the same private conversation/artifact. Do not promise saved details without actual retrievable storage.
 
 ## Main preview
@@ -23,7 +23,7 @@ Use with the [analysis rules](analysis-rules.md) and [config.json](config.json).
 ```text
 *Sprint wrap-up | {{SPRINT_NAME}}*
 _Preview · {{READABLE_START_DATE}}–{{READABLE_ACTUAL_CLOSE_DATE}} UTC_
-{{PROVISIONAL_SELECTION_NOTE_WHEN_NEEDED}}
+{{SELECTION_NOTE}}
 
 {{ONE_OR_TWO_SUPPORTED_SUMMARY_SENTENCES}}
 
@@ -54,7 +54,7 @@ _About this preview: {{SHORT_VISIBLE_ISSUE_SCOPE_AND_MATERIAL_REVIEW_SOURCE_DISC
 
 Keep project coverage in the private audit record. Show the actual findings in the five retrospective sections and material project evidence gaps in the short coverage note; do not add a separate navigation index by default. Under each retrospective heading, group actual outcomes by project/topic as useful. Every substantive verified positive milestone, including each proposal merge, must be named in What went well with its own direct source citation. Related milestones may share a concise bullet, but a generic headline with an unexplained list of links is insufficient. A roundup, Lesson or Action mention does not replace it. Preserve cross-project deduplication references and do not truncate any section to three findings. Include only supported actions, without inventing a quota. Omit an action sublabel when no actions of that type exist. If an entire section is empty, keep its exact heading with the corresponding empty state below. Do not repeat a long owner/date disclaimer for every suggestion.
 
-The completed fresh-run default requires verified sprint selection, so do not render this report as a substitute for a failed preflight. For an explicitly requested unfinished debug preview only, use a visible note such as “Sprint selection is provisional: we could not verify the complete closed-sprint list.” Tailor the reason to the actual ownership/ranking/coverage gap. Keep the word provisional and do not say guaranteed latest. Omit that warning only when selection was verified; keep the selection proof in the audit record.
+For latest-closed, the completed fresh-run default requires verified native selection; do not render a report as a substitute for its failed preflight. For explicit user-selected mode, render the note “User-selected historical sprint” and keep its supplied window/input provenance in the audit record. This mode needs no sprint-list proof and must not claim latest ranking or independently verified ownership. For an explicitly requested unfinished debug preview only, use a visible note such as “Sprint selection is provisional: we could not verify the complete closed-sprint list.” Tailor the reason to the actual ownership/ranking/coverage gap. Keep the word provisional and do not say guaranteed latest. In latest-closed mode omit that warning only when selection was verified. In user-selected mode use its explicit historical-selection note without a provisional latest-selection warning. Keep the applicable provenance in the audit record.
 
 Run the pinned section validator on the exact rendered report before returning it; correct missing known outcomes and rerun after report edits. Its actual result goes in the audit record/requested appendix, never a guessed Pass. The About this preview note states material source limits and unfinished accessible review as applicable, even when the appendix is omitted. For example, say that some linked sources were inaccessible or Slack search coverage was unknown; do not imply that all sources were checked or no team discussions occurred.
 
@@ -81,7 +81,7 @@ An empty section describes the collected evidence, not everything the team did o
 Render this only when explicitly requested. It is omitted from the normal report. The Private heading does not apply access controls; the host conversation/artifact determines visibility. Evaluate the checks regardless. Use compact project lines instead of wide Slack tables, preserve exact timestamps here or in an actual retrievable ledger, and keep full issue-key lists/raw results out of the main preview.
 
 ```text
-*Private coverage appendix — pilot-v3.6*
+*Private coverage appendix — pilot-v3.7*
 Board: {{BOARD_LABEL_AND_ID}} | Sprint: {{SPRINT_ID}}
 Evidence selected: {{ORIGINAL_SELECTED_AT_UTC}} | Collected: {{ACTUAL_COLLECTION_TIME_OR_RANGE}}
 Output generated/reformatted: {{CURRENT_RENDER_TIME_UTC}}
@@ -123,7 +123,7 @@ Acceptance:
 • Presentation and boundary: {{PASS_PARTIAL_OR_FAIL_AND_REASON}}.
 
 Historical delivery totals: excluded.
-Loaded: {{REPOSITORY_AND_EXACT_COMMIT}} | pilot-v3.6.
+Loaded: {{REPOSITORY_AND_EXACT_COMMIT}} | pilot-v3.7.
 Private inputs/storage: {{ACTUAL_RUN_ONLY_OR_VERIFIED_CONFIGURATION_AND_STORAGE_STATUS}}.
 ```
 

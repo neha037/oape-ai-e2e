@@ -1,83 +1,76 @@
 # Sprint wrap-up pilot
 
-Rules version: pilot-v3.6.
+Rules version: pilot-v3.7.
 
-A manual private sprint wrap-up with five retrospective sections, project/topic groups, direct citations and a short material-coverage note. The accepted retro block format is retained. The project index and detailed audit appendix are off by default.
+A private, read-only sprint wrap-up with five retrospective sections, project/topic groups, direct citations and a short source-limit note. The accepted report format is retained; the roundup and long audit appendix are off by default.
 
-Source: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Repository entrypoint: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilot.md`.
+Repository entrypoint: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilot.md`. Load the four core workflow files and three helpers at one exact reviewed commit. Private inputs and evidence never belong in Git.
 
-## Completion before presentation
+## Two explicit selection modes
 
-Minimum inputs are collection prerequisites only; they do not complete accessible work in the queue. A completed report requires the offline controller's ready decision with may_render_report=true.
+- `latest-closed` (default): requires actual authenticated closed-sprint pages, terminal proof, origin-board metadata and ranking by actual completion. Missing native page capability stays a precise integration gap.
+- `user-selected`: the user supplies a closed sprint's ID/name, board, start, actual completion and input reference. `inspect_selection` returns `user_selected`, not verified latest selection. No closed-sprint listing is needed. The report is labelled “User-selected historical sprint”. This mode supports controlled pilots and historical backfills; it does not weaken latest-closed proof.
 
-The controller validates real sprint-page receipts, advances by returned row count, balances batches across projects and phases, counts missing review rows as Not started, and requires terminal states to have evidence and no accessible remaining reads. It also binds the final gate to the exact draft validated by the citation checker.
+Both modes require complete visible inventory and finished accessible review. Current sprint membership is not reconstructed historical membership; issue counts are not delivery totals.
 
-Neither helper calls APIs, reads/writes files, publishes, extends the host runtime or provisions missing tools. Chai must execute the next source reads through its exposed authenticated integrations. A fresh DM tests that persona's capabilities; it does not prove another channel's deployment.
+## Resume an existing private checkpoint
 
-## Pinned package
+`scripts/resume_checkpoint.py` supports the bounded diagnostic checkpoint-v1 and its own canonical `sprint-wrapup-checkpoint-v1` exports in user-selected mode. It performs no I/O and grants no source access.
 
-Load the entrypoint and all referenced files at the same exact commit:
+Open the inventory/checkpoint attachments in the current conversation. Project the inventory into the helper's documented schema with Python using the actual file fields. Preserve every executed query and returned key list, with a source reference or actual response text. Field names in the original download need not match the projection. Do not invent missing receipts.
 
-- [config.json](config.json)
-- [analysis-rules.md](analysis-rules.md)
-- [report-template.md](report-template.md)
-- [scripts/run_control.py](scripts/run_control.py)
-- [scripts/validate_report.py](scripts/validate_report.py)
+The inventory projection contains:
+- `jira_site`, `board_id`, `sprint_id`.
+- `issues`: unique `key` and matching `project`; numeric `id` may be absent or null.
+- `receipts`: `jql`, actual returned `keys`, boolean `success`, and `source_ref` and/or `response_text`.
 
-In an existing approved Python analysis runtime:
+The importer validates base sprint scope, ASC ordering, cumulative all-seen key exclusions, no repeated rows and a successful evidenced terminal empty query. It reconciles every inventory row and rejects checkpoint identities/reviews outside that inventory. Existing completed/source-limited reviews are retained; newly discovered inventory rows become Not started. Counts are derived from records, never forced to an expected total.
+
+Example call in the approved analysis runtime after loading all helpers:
 
 ```python
-namespace = {"__name__": "sprint_wrapup_pilot"}
-exec(controller_source, namespace)
-exec(validator_source, namespace)
-selection = namespace["inspect_sprint_pages"](board_id, raw_sprint_pages)
-decision = namespace["plan_run"](manifest)
-# Execute the returned authenticated reads outside the Python sandbox.
-# Update/checkpoint the manifest after each batch; call plan_run again.
-coverage = namespace["validate_report"](outcome_ledger, report_text)
-decision = namespace["plan_run"](manifest, report_text, coverage)
+prepared = prepare_resume(
+    inventory_projection, opened_checkpoint,
+    selection_ref=current_authorised_input_ref,
+    inventory_ref=opened_inventory_ref,
+    checkpoint_ref=opened_checkpoint_ref,
+    workflow_commit=exact_loaded_commit,
+)
+# If status == "invalid", inspect errors; do not treat failed mapping as completion.
+manifest, ledger = prepared["manifest"], prepared["ledger"]
+decision = plan_run(manifest)
 ```
 
-The docstrings define the input schemas. Feed original tool records/result references rather than manually reconstructed pages. The controller returns actions; the executor must keep following them, and may emit a completed report only when may_render_report is true. A fake or merely narrated execution result is not validation.
+An old source workflow pin is migration provenance, not an error. The current loaded pin governs the new run. There is no recoveryOpen marker requirement.
 
-## Private inputs and audience
+Reviewed diagnostic rows sometimes retain advisory caveats in source_gaps. These remain visible as advisory_limits; required gaps on Limited rows remain source_gaps. This preserves the checkpoint's declared bounded assessment, not an independent verification of its claims. Reopen an affected review if retained evidence contradicts that assessment.
 
-Provide jiraSite, boardId, sourceChannel and outputChannel privately for the run or through an actually deployed authorised private configuration. These are workflow input names, not native Chai YAML fields or access grants. The [runtime example](runtime.example.json) contains null placeholders.
+Outcome aliases keep their original kinds/details and source associations. Ambiguous kinds such as a generic validation result or documented options require an evidence-based classification; `apply_classifications` records the kind and reason. Unknown eligible outcomes stay queued, never silently dropped. Out-of-window/test-only context is archived, and the original diagnostic artifact is preserved. Stale progress prose is not an issue's active review state.
 
-Keep real values, checkpoints, evidence and reports out of Git. An ignored runtime.local.json is not delivered to Chai. Use the current authorised private conversation; the output channel is later delivery intent only. Do not publish, schedule, modify source systems or save settings. An appendix labelled Private does not change host access controls.
+`export_checkpoint(prepared)` produces JSON data after each batch. The host must actually save/reopen a private artifact. Canonical imports preserve new progress, classifications and provenance, without recursively embedding every previous export; an old runtime stop is retained as history and cleared for the new invocation. Downloadable files demonstrate manual handoff, not scheduled persistence.
 
-## Verify pagination first
+Native latest-closed runs continue to checkpoint their original manifest/page proof through supported host storage.
 
-Use the exposed authenticated closed-sprint operation with state=closed, startAt and maxResults. Preserve response startAt/values and terminal isLast/total, or a successful explicit empty offset page. A request for 100 can return a server-capped page of 50; the next offset is based on the returned rows.
+## Complete the queue and validate the report
 
-A flattened listing without page controls/receipts cannot prove completeness. The default full run stops at preflight with a precise integration gap instead of collecting a long partial report. Required source contract: authenticated GET /rest/agile/1.0/board/{boardId}/sprint or an exposed equivalent retaining those controls and receipts. No new credential flow or grant is inferred by that requirement.
+`run_control.py` balances batches across projects and context/events/claims. Pending/Not started issues return more work. Unclassified imported findings block the final report. A real host stop needs kind, reason and evidence_ref; helpers cannot extend Chai's runtime or add missing tools.
 
-Verified selection also needs origin-board and actual start/completion metadata for eligible candidates. Exclude foreign origins and rank actual completion instants, not sprint IDs/names. Never fabricate missing metadata or reuse another run's proof. Explicit provisional/debug previews are separate from a completed fresh-run test.
+Prefer bulk reads, reuse full returned comments, cache shared primary metadata and inspect only claim-specific histories/CI/artifacts. Screen older links as leads and use event timestamps for eligibility. Finish accessible discovery even for issues that yield no finding.
 
-## Finish the queue efficiently
+Once accessible review finishes, run `validate_report(ledger, report_text)` and pass the actual fingerprinted result to `plan_run`. The final report requires `may_render_report=true`. Missing required sources can produce complete_with_source_limits, with an accurate short coverage note. The validator checks known citations/sections, not discovery completeness or source truth.
 
-Prefer supported bulk issue context and full comment bodies, then page only missing comments. Zero-comment fields may omit the comments array. Do not reread a complete bulk thread issue by issue.
+## Private configuration and boundaries
 
-Run breadth first: context/comments/links across projects, primary source event metadata, then required claim-specific CI/review/doc evidence. Cache shared PR/MR and dated run/revision records. Keep remote/development and older comment URLs as discovery leads; verify the primary event's own date. A merged proposal is a milestone, not proof of implementation or shipment.
+`runtime.example.json` contains placeholders, not a native Chai deployment schema. The source channel supplies discussion evidence when accessible; the future output channel is delivery intent. Preview only in the current authorised private context.
 
-Checkpoint after every batch using actual supported private host storage. Missing review rows count as Not started. Pending rows list remaining_reads and next_phase=context/events/claims. Reviewed/Limited rows need evidence_refs and no remaining accessible reads. Limited also needs the actual unavailable required source. The default batch size remains 15.
+No source-system writes, channel publication, schedules or saved private settings are part of this pilot. Production Run Now registration and unattended state/trigger support are separate host configuration work.
 
-Call plan_run after every batch. More work means more work, even if a readable draft is already possible. A genuine host tool budget, deadline or provider failure needs a reason and observed evidence reference and yields a collection checkpoint with its resume action. Do not invent a runtime limit or quietly stop after selected projects. Automatic multi-invocation continuation needs host support and is not assumed.
+## Validation
 
-## Report and gates
+Run the standard-library tests:
 
-Keep every substantive verified eligible outcome in its proper retro section. Positive proposal/design/implementation/release milestones belong in What went well. There are no hard report/action count ceilings. Use concise project/topic groups and preserve all citations; a roundup, Lesson or appendix mention cannot replace the required section.
+```bash
+python3 -B -m unittest discover -s .chai/sprint-wrapup/tests -v
+```
 
-Set outcome-ledger collection_complete from the controller. Required unavailable sources keep it false, but once every accessible read is finished the run may return complete_with_source_limits. Keep those limits visible instead of describing the accessible review as unfinished.
-
-The section validator checks known-record placement, not upstream discovery or semantic truth. Incomplete input stays Partial; missing known outcomes must be repaired. Its report fingerprint prevents an old validation receipt from approving an edited draft.
-
-Normal output is summary + five retro blocks + short material-coverage note. No project roundup or long appendix by default. A blocked/incomplete run returns a compact checkpoint/integration diagnostic instead of a completed-looking partial wrap-up. Explicit format-only or unfinished debug requests do not pass the fresh-run completion test.
-
-## Local validation and host limits
-
-`python3 -B -m unittest discover -s .chai/sprint-wrapup/tests -v`
-
-Tests use fictional records for capped pages, terminal receipts, offset conflicts, unfinished work, state evidence, actual stop receipts, exact-draft validation and section coverage. Live operation through this session's Jira MCP does not establish that Chai exposes the same capability; the fresh-chat preflight must confirm that separately.
-
-Use the open PR URL, exact head SHA and entrypoint for the manual pilot. Chai support confirmed that a merge is not required for this manual test. Keep the PR draft and unmerged. Production registration, channel delivery, recurring schedules and durable cross-run recovery remain separate validation.
+Committed test records are fictional. Test private real checkpoints locally without adding them or runtime identifiers to the repository.
