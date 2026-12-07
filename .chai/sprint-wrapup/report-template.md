@@ -1,13 +1,13 @@
 # Sprint wrap-up preview template
 
-Rules version: pilot-v3.4.
+Rules version: pilot-v3.5.
 
-Use with the [analysis rules](analysis-rules.md) and [config.json](config.json). Replace or omit all double-brace placeholders as instructed. The default output is a readable project roundup, the five retrospective sections and a short coverage note. Include the detailed private appendix only when explicitly requested. Reply only in the existing authorised private conversation or private artifact.
+Use with the [analysis rules](analysis-rules.md) and [config.json](config.json). Replace or omit all double-brace placeholders as instructed. The default output is a short project index, five retrospective sections containing the actual outcomes, and a short coverage note. Include the detailed private appendix only when explicitly requested. Reply only in the existing authorised private conversation or private artifact.
 
 ## Rendering conventions
 
 - Include a Project roundup with every retrieved Jira project accounted for, then keep the five exact retrospective headings; a simple icon before each heading is optional. Use Slack bold topic titles, spacing and ordinary bullets. Do not create a report parent/thread or assume interactive/collapsible Slack components.
-- Keep the summary to two sentences and findings to one or two sentences. Apply the configured ceilings: three highlights per non-action retrospective section, up to three recorded follow-ups and three suggestions. The Project roundup has no fixed three-outcome ceiling and must account for substantive verified milestones. Ceilings are not quotas.
+- Keep the summary to two sentences and each finding to one or two sentences. There is no hard count limit for substantive verified findings or supported actions. Group related items by project/topic and split ordinary replies in the same private conversation when needed. Do not remove outcomes to meet an old three-item ceiling.
 - Lead with the supported outcome, setback or decision. Add impact only when recorded. Keep technical names the team needs without reproducing audit narration.
 - Omit bracketed finding IDs and Recorded fact labels from the main report. Retain the IDs and classifications in the private ledger. Attribute reported claims in prose; mark interpretations with wording such as “This suggests…” so uncertainty remains visible.
 - Use compact real clickable Slack-native citations beside each finding, for example `<https://example.atlassian.net/browse/DEMO-123|DEMO-123>`. Useful labels identify the issue, PR/MR or CI run. The example is syntax only. Every event in a grouped finding needs its own link; do not hide citations in the appendix or invent a URL.
@@ -28,9 +28,10 @@ _Preview · {{READABLE_START_DATE}}–{{READABLE_ACTUAL_CLOSE_DATE}} UTC_
 {{ONE_OR_TWO_SUPPORTED_SUMMARY_SENTENCES}}
 
 📦 *Project roundup*
-• *{{PROJECT_KEY_AND_VERIFIED_PRODUCT_LABEL_IF_AVAILABLE}}* — {{GROUPED_SUBSTANTIVE_VERIFIED_OUTCOMES_WITH_EACH_DIRECT_CITATION_OR_EXPLICIT_SCOPE_GAP}}
+• *{{PROJECT_KEY_AND_VERIFIED_PRODUCT_LABEL_IF_AVAILABLE}}* — {{RELEVANT_RETRO_SECTION_NAMES_OR_EXPLICIT_EVIDENCE_GAP}}
 
 ✅ *What went well*
+*{{PROJECT_KEY_AND_VERIFIED_PRODUCT_LABEL_IF_AVAILABLE}}*
 • *{{SHORT_TOPIC}}* — {{SUPPORTED_OUTCOME_AND_NECESSARY_QUALIFICATION}} {{COMPACT_DIRECT_SOURCE_LINKS}}
 
 ⚠️ *What didn’t go well*
@@ -54,11 +55,11 @@ _About this preview: {{SHORT_VISIBLE_ISSUE_SCOPE_AND_MATERIAL_REVIEW_SOURCE_DISC
 {{FORMAT_ONLY_NOTE_IF_APPLICABLE}}
 ```
 
-Repeat the project entry for every retrieved project, adding short grouped bullets where needed to preserve substantive eligible outcomes. A project without verified outcomes must show its reviewed-scope, pending-work or source-limit statement. Preserve cross-project deduplication references. The roundup is not limited by maxFindingsPerSection. Repeat supported retrospective finding/action patterns within their ceilings. Omit an action sublabel when no actions of that type exist. If an entire section is empty, keep its exact heading with the corresponding empty state below. Do not repeat a long owner/date disclaimer for every suggestion.
+Repeat the project index entry for every retrieved project with its relevant section names or evidence gap. Under each retrospective heading, group actual outcomes by project/topic as useful. Every substantive verified positive milestone, including each proposal merge, must be named in What went well with its own direct source citation. Related milestones may share a concise bullet, but a generic headline with an unexplained list of links is insufficient. A roundup, Lesson or Action mention does not replace it. Preserve cross-project deduplication references and do not truncate any section to three findings. Include only supported actions, without inventing a quota. Omit an action sublabel when no actions of that type exist. If an entire section is empty, keep its exact heading with the corresponding empty state below. Do not repeat a long owner/date disclaimer for every suggestion.
 
 For uncertified selection, use a visible note such as “Sprint selection is provisional: we could not verify the complete closed-sprint list.” Tailor the reason to the actual ownership/ranking/coverage gap. Keep the word provisional and do not say guaranteed latest. Omit that warning only when selection was verified; keep the selection proof in the audit record.
 
-The About this preview note states material source limits and unfinished accessible review as applicable, even when the appendix is omitted. For example, say that some linked sources were inaccessible or Slack search coverage was unknown; do not imply that all sources were checked or no team discussions occurred.
+Run the pinned section validator on the exact rendered report before returning it; correct missing known outcomes and rerun after report edits. Its actual result goes in the audit record/requested appendix, never a guessed Pass. The About this preview note states material source limits and unfinished accessible review as applicable, even when the appendix is omitted. For example, say that some linked sources were inaccessible or Slack search coverage was unknown; do not imply that all sources were checked or no team discussions occurred.
 
 For a format-only output, use “Reformatted from the existing preview; sprint evidence was not refreshed.” If targeted citation checks were performed, qualify the note accurately without implying a full new analysis. Preserve the original evidence selection/collection times in the audit record and record formatting time separately.
 
@@ -83,7 +84,7 @@ An empty section describes the collected evidence, not everything the team did o
 Render this only when explicitly requested. Evaluate the checks regardless. Use compact project lines instead of wide Slack tables, preserve exact timestamps here or in an actual retrievable ledger, and keep full issue-key lists/raw results out of the main preview.
 
 ```text
-*Private coverage appendix — pilot-v3.4*
+*Private coverage appendix — pilot-v3.5*
 Board: {{BOARD_LABEL_AND_ID}} | Sprint: {{SPRINT_ID}}
 Evidence selected: {{ORIGINAL_SELECTED_AT_UTC}} | Collected: {{ACTUAL_COLLECTION_TIME_OR_RANGE}}
 Output generated/reformatted: {{CURRENT_RENDER_TIME_UTC}}
@@ -100,7 +101,8 @@ Review states: Reviewed to scope {{R}}; Limited by unavailable evidence {{L}}; P
 Projects:
 • {{PROJECT}}: retrieved {{TOTAL}}; reviewed {{R}}; limited {{L}}; pending {{P}}; not started {{N}}.
 Reconciliation: {{ACTUAL_CHECK_OF_UNIQUE_STATES_AND_PROJECT_TOTALS_OR_UNKNOWN}}.
-Outcome/project coverage: {{RETRIEVED_PROJECTS_VS_ROUNDUP_ENTRIES_AND_SUBSTANTIVE_OUTCOME_DISPOSITIONS}}.
+Outcome/project coverage: {{RETRIEVED_PROJECTS_VS_INDEX_AND_ACTUAL_RETRO_GROUPS_AND_OUTCOME_SECTION_DISPOSITIONS}}.
+Section validator: {{ACTUAL_STATUS_CHECKED_AND_MISSING_OUTCOME_IDS_OR_NOT_RUN_AND_REASON}}.
 Discovery gaps: {{MISSING_MILESTONE_LINKS_SEARCH_CAPABILITY_OR_PRIMARY_EVENT_RECORDS}}.
 
 Source limits: {{UNAVAILABLE_REQUIRED_READS_AND_THEIR_EFFECT}}.
@@ -122,7 +124,7 @@ Acceptance:
 • Presentation and boundary: {{PASS_PARTIAL_OR_FAIL_AND_REASON}}.
 
 Historical delivery totals: excluded.
-Loaded: {{REPOSITORY_AND_EXACT_COMMIT}} | pilot-v3.4.
+Loaded: {{REPOSITORY_AND_EXACT_COMMIT}} | pilot-v3.5.
 Private inputs/storage: {{ACTUAL_RUN_ONLY_OR_VERIFIED_CONFIGURATION_AND_STORAGE_STATUS}}.
 ```
 

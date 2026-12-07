@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "pilot-v3.4",
+  "rulesVersion": "pilot-v3.5",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,
@@ -13,8 +13,8 @@
   ],
   "sprintSelection": "latest-closed",
   "reportingTimezone": "UTC",
-  "maxFindingsPerSection": 3,
-  "maxSuggestedActions": 3,
+  "maxFindingsPerSection": null,
+  "maxSuggestedActions": null,
   "columns": [
     "What went well",
     "What didn’t go well",
@@ -25,7 +25,8 @@
   "files": {
     "entrypoint": "prompts/sprint-wrap-up-pilot.md",
     "analysisRules": "analysis-rules.md",
-    "reportTemplate": "report-template.md"
+    "reportTemplate": "report-template.md",
+    "coverageValidator": "scripts/validate_report.py"
   },
   "_notes": {
     "runtimeInputs": "Provide real values privately in the current request or approved private task instructions. An ignored local file is not available to a remote bot.",
@@ -37,13 +38,14 @@
     "paging": "Use native continuation or validated all-seen ID/key exclusions; a key-range cutoff is not proof of cross-project completeness.",
     "reviewScope": "Inspect issue context and supported comment pages, screen direct PR/MR metadata, and verify evidence needed for candidate findings. Exhaustive CI attempts, artifacts and unrelated timelines are outside the default scope. See analysis-rules.md for completion and source-limit rules.",
     "reviewStates": "Use one mutually exclusive state per retrieved issue. Separate unavailable required evidence from unfinished accessible work. Reassess prior detailed/partial labels from saved source references; do not relabel them automatically.",
-    "reportStyle": "Show a project roundup accounting for every retrieved Jira project and its substantive verified outcomes, followed by the five exact retrospective headings. maxFindingsPerSection limits retrospective highlights only; it must not silently truncate the project roundup or omit eligible enhancement/design milestones.",
+    "reportStyle": "Use the project roundup as a short navigation index. Put every substantive verified eligible outcome in its proper retrospective section, grouped by project/topic. Proposal/design milestones, implementation outcomes and releases belong in What went well. Null finding/action limits mean no hard truncation; keep each bullet concise.",
     "appendix": "Evaluate all acceptance checks and retain evidence references where supported. Render the detailed private coverage appendix only when explicitly requested; this does not make retention durable or permit hiding material limitations.",
     "formatOnly": "An explicit format-only request restyles the existing selected sprint/window using verifiable retained evidence. It does not resolve a new sprint or claim a fresh analysis. Targeted reads to recover missing citations are allowed; disclose any remaining evidence gaps.",
     "discovery": "Use issue context, supported remote/development links and comment links regardless of comment date as discovery leads. Verify the linked event date separately. For missing links use supported exact-key repository search in established repositories; disclose unavailable discovery instead of claiming no outcome.",
-    "coverage": "Keep issue review, outcome discovery and report representation separate. Every substantive eligible outcome has a rendered project update, a deduplicated cross-reference or an explicit evidence-based exclusion. Account for every retrieved project without inventing achievements."
+    "coverage": "Issue review, outcome discovery, project representation and placement in the five retrospective sections are separate checks. A roundup, appendix, Lesson or Action mention does not cover a positive milestone missing from What went well.",
+    "validator": "Load the offline pure-Python coverage validator at the same pin and call validate_report(ledger, report_text) in the available analysis runtime. Feed all source-verified outcome records before narrative selection. It checks citation placement, not source completeness or wording. If unavailable, report validation as not run; never invent a Pass."
   },
-  "maxRecordedActions": 3,
+  "maxRecordedActions": null,
   "reviewBatchSize": 15,
   "reviewStates": [
     "Reviewed to scope",
@@ -55,5 +57,6 @@
   "includeCoverageAppendixByDefault": false,
   "includeProjectRoundup": true,
   "requireProjectCoverage": true,
-  "requireOutcomeDisposition": true
+  "requireOutcomeDisposition": true,
+  "requireSectionCoverage": true
 }

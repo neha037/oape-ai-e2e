@@ -2,7 +2,7 @@
 
 Prepare a manual, five-section retrospective preview from verified dated evidence. The pilot uses accessible Jira issues and comments, linked PR/CI records, and relevant discussions. It discloses incomplete sources and omits status-at-closure delivery totals.
 
-Source repository: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Entrypoint: [prompts/sprint-wrap-up-pilot.md](prompts/sprint-wrap-up-pilot.md). Rules version: pilot-v3.4.
+Source repository: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Entrypoint: [prompts/sprint-wrap-up-pilot.md](prompts/sprint-wrap-up-pilot.md). Rules version: pilot-v3.5.
 
 Repository entrypoint for Chai: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilot.md`.
 
@@ -10,9 +10,9 @@ Repository entrypoint for Chai: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilo
 
 Chai gathers evidence through its existing integrations, preserves result references, uses its available Python analysis runtime for record checks and calculations, and writes a preview in the existing authorised private conversation.
 
-The preview starts with a Project roundup covering every retrieved Jira project and its substantive verified outcomes, then keeps all five retrospective sections with up to three highlights per non-action section and explicit empty states. The default Slack-friendly report uses bold topic-led bullets, compact clickable sources and a short coverage note. Detailed coverage, review provenance and acceptance checks are shown in a private appendix only when requested. Missing board-column configuration, issue changelogs or Slack coverage does not prevent supported findings.
+The preview uses a short project index and five retrospective sections containing every substantive verified eligible outcome in its proper section. Positive proposal/implementation/release milestones belong under What went well. There is no hard three-finding limit; project/topic groups and concise bullets keep it readable. The default Slack-friendly report uses bold topic-led bullets, compact clickable sources and a short coverage note. Detailed coverage, review provenance and acceptance checks are shown in a private appendix only when requested. Missing board-column configuration, issue changelogs or Slack coverage does not prevent supported findings.
 
-The repository supplies instructions, a [report template](report-template.md), [analysis rules](analysis-rules.md) and generic [configuration](config.json). It does not contain an automated collector or a required Python helper script. The live pilot must still be exercised and reviewed.
+The repository supplies instructions, a [report template](report-template.md), [analysis rules](analysis-rules.md) and generic [configuration](config.json). It does not contain an automated collector. It includes an offline pure-Python validator that checks whether the collected outcomes have direct source citations in their required retrospective sections. The live pilot must still be exercised and reviewed.
 
 ## Private runtime inputs
 
@@ -49,7 +49,7 @@ Return the report as an ordinary reply in that same private conversation, or as 
 
 Register or explicitly load the entrypoint and all referenced files from the same pinned commit. Supply the real runtime inputs separately. A suitable request is:
 
-> Load the pinned pilot-v3.4 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
+> Load the pinned pilot-v3.5 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
 
 The minimum for a new analysis includes the private runtime inputs, a usable closed candidate/window and a successful issue query, even when that query returns no visible records or only a partial listing. Follow supported inventory pagination and the bounded evidence scope below. Explain unfinished collection and do not claim the whole sprint was analysed.
 
@@ -65,19 +65,39 @@ Reuse verifiable source references and re-evaluate prior findings. On a new anal
 
 The main report contains short topic-led findings with direct clickable citations and plain-language uncertainty. Keep stable IDs/classifications, new/reused provenance, review states, exact timestamps and acceptance checks in the audit record and any requested private appendix, with full issue lists in the private ledger. A passing lab exercise alone does not establish a lesson.
 
-## Coverage beyond selected highlights
+## Coverage across projects and retrospective sections
 
-Build an outcome inventory before selecting retro highlights. Proposal/design merges and approvals are milestones even when their issues have no comments or the proposal was opened before the sprint. Use older comment URLs for discovery and the linked primary event time for eligibility. A provisional proposal merge does not establish implementation or final design approval.
+Build an outcome inventory before writing the retrospective. Proposal/design merges and approvals are milestones even when their issues have no comments or the proposal was opened before the sprint. Use older comment URLs for discovery and the linked primary event time for eligibility. A provisional proposal merge does not establish implementation or final design approval.
 
 When likely milestone links are missing, attempt supported exact-key search in established source repositories or one relevant parent lookup. If that capability is unavailable, record the gap instead of claiming no work occurred. No additional integration or unrestricted repository search is assumed.
 
-Each retrieved project gets a roundup entry with supported outcomes, a deduplicated cross-reference, or an honest no-evidence/pending/source-gap statement. Account for every substantive verified eligible milestone; the three-finding cap applies only to retro highlights. Review completion and report representation are separate acceptance checks.
+Each retrieved project gets an index entry pointing to the relevant retro sections or an honest evidence-gap statement. Put every substantive verified eligible outcome in its required retrospective section. In particular, proposal merges must appear in What went well even if also discussed as decisions under Lessons. A roundup reference alone is insufficient. Review completion and section representation are separate acceptance checks.
+
+## Executable coverage validation
+
+Load [scripts/validate_report.py](scripts/validate_report.py) at the same pinned commit and call validate_report(ledger, report_text) in the available Python analysis runtime. It uses only the standard library and performs no file/network/publishing actions. The module docstring documents its input; the analysis rules define how to build the full ledger from source records.
+
+The function checks direct citations inside the required section. It rejects a proposal merge mentioned only in the project roundup, Lessons or an appendix. It checks every supplied eligible substantive outcome without a count limit, including cross-project outcomes, and keeps the result Partial when collection/unverified candidates remain incomplete.
+
+This validates placement, not upstream discovery, evidence truth or semantic wording. Keep the source reconciliation and classification checks. If the runtime cannot execute it, disclose Not run and do not mark coverage Pass. Do not infer missing helper execution from a successful report render.
+
+For an in-memory host, use the original complete validator source returned by the pinned repository read:
+
+```python
+namespace = {"__name__": "sprint_wrapup_coverage"}
+exec(validator_source, namespace)
+coverage = namespace["validate_report"](ledger, report_text)
+```
+
+ledger must come from the source inventory before narrative selection, and report_text must match the complete rendered report. Keep the actual coverage result; rerun after any edits that change section content or source links.
+
+Local regression checks: `python3 -B -m unittest discover -s .chai/sprint-wrapup/tests -v`. Cases use fictional records; private team evidence stays outside Git.
 
 ## Restyle an existing preview
 
 An explicit format-only request keeps the original selected sprint and exact window. Reuse verifiable evidence references and actual source URLs; do not select another sprint or repeat full collection to change the layout. Targeted source checks may restore missing citations. Disclose that the evidence was not refreshed, retain its original selection/collection times and never upgrade review states based on appearance.
 
-The main report has a readable date range, a two-sentence summary, a project roundup, all five original retrospective headings and up to three short highlights per non-action section. The roundup is not truncated to three outcomes. Bold topic titles and compact source links replace bracketed IDs and repeated fact labels. Keep important caveats beside their findings and use readable dates only where useful. Recorded follow-ups and suggestions stay distinct.
+The main report has a readable date range, a two-sentence summary, a short project index and all five original retrospective headings with concise project/topic groups. No fixed count ceiling may truncate verified substantive outcomes or supported actions. Bold topic titles and compact source links replace bracketed IDs and repeated fact labels. Keep important caveats beside their findings and use readable dates only where useful. Recorded follow-ups and suggestions stay distinct.
 
 includeCoverageAppendixByDefault is false: the detailed appendix is on request. That changes display only, not evidence checks or required disclosure. Do not promise that an appendix or ledger was saved unless supported storage actually exists.
 
@@ -104,10 +124,13 @@ Evaluate workflow/window, inventory, review scope, evidence/classification, outc
 - A proposal link was posted before the sprint but merged inside it: discover it from the older comment and verify the primary merge event.
 - A proposal has no comment/direct link: attempt supported exact-key search in an established repository; an unavailable search is a gap, not proof of no outcome.
 - A provisional proposal merged: report the merge without claiming final approval, implementation or shipment.
-- More than three substantive outcomes or projects exist: preserve them in the project roundup and cap only the retrospective highlights.
+- More than three substantive outcomes or projects exist: retain them in the proper retrospective sections, grouped concisely, without a hard cap.
+- A proposal merge appears only in the roundup or Lessons: fail section coverage and place its dated merge in What went well.
+- Known outcomes are placed but source collection is incomplete: the validator result stays Partial; do not claim complete discovery.
+- A validator runtime is unavailable: disclose Not run; do not invent a Pass.
 - A project has no eligible verified outcome: state the reviewed scope or source gap instead of inventing progress.
 - One outcome spans projects: describe it once and retain cross-project references.
-- Every issue was reviewed but a verified major milestone was omitted: fail the separate outcome/project coverage check and correct the roundup.
+- Every issue was reviewed but a verified major milestone was omitted: fail the separate outcome/project coverage check and correct the required retrospective section.
 - A finding groups several merges: link each merge directly and retain its exact date/time in the evidence record.
 - A report hides all source links in an appendix: restore compact clickable citations beside the findings.
 - A format-only request arrives after the sprint: preserve the original window and disclose evidence age; do not call it a fresh analysis.
@@ -126,6 +149,6 @@ Verified latest-closed selection, historical metrics, private configuration pers
 
 ## Use the manual pilot PR
 
-Chai support confirmed that this manual pilot can use an open PR targeting the organisation repository, with the exact PR head commit SHA and entrypoint path. A formal GitHub review or merge into the default branch is not required for this manual preview. All four workflow files must be readable at that same commit.
+Chai support confirmed that this manual pilot can use an open PR targeting the organisation repository, with the exact PR head commit SHA and entrypoint path. A formal GitHub review or merge into the default branch is not required for this manual preview. The four core workflow files and the coverage validator must be readable at that same commit.
 
 Send the PR link, full head SHA and entrypoint path when invoking Chai. Branch updates do not change an already pinned revision. Keep private runtime values in the authorised conversation or private task configuration. This manual-pilot confirmation does not establish the requirements for registering a production skill or scheduled task.
