@@ -1,8 +1,8 @@
 # Manual sprint wrap-up preview
 
-Rules version: pilot-v3.5.
+Rules version: pilot-v3.5.1.
 
-Generate a readable project roundup and five-section retrospective preview from verified dated evidence with a short coverage note. Include the detailed private coverage appendix only when explicitly requested. Use the bounded review scope and finite stopping rules; retain provisional sprint selection and exclude status-at-closure delivery totals.
+Generate a readable five-section retrospective preview from verified dated evidence with a short coverage note. Include the detailed private coverage appendix only when explicitly requested. Use the bounded review scope and finite stopping rules; retain provisional sprint selection and exclude status-at-closure delivery totals.
 
 ## Load the pinned files
 
@@ -42,7 +42,7 @@ Missing/conflicting required window metadata needs a diagnostic. Do not substitu
 ## Collect and assess in bounded batches for analysis runs
 
 1. Query the selected sprint across projects, including unfinished work. Use native paging or validated all-seen ID/key exclusions with the unchanged base predicate. Never use a key-range cutoff as proof of cross-project completeness. Retain page receipts, deduplicate and reconcile prior counts. A successful empty query is valid; an unavailable issue query with no usable response is a missing minimum.
-2. Recover prior raw records, evidence references and ledger entries when verifiable. Reassess them under pilot-v3.5. Do not automatically turn old detailed/partial labels into new completion states or use an earlier report as independent evidence.
+2. Recover prior raw records, evidence references and ledger entries when verifiable. Reassess them under pilot-v3.5.1. Do not automatically turn old detailed/partial labels into new completion states or use an earlier report as independent evidence.
 3. Use reviewBatchSize (15) from config.json. Prioritise projects without assessment, then remaining accessible work. Continue between batches without asking for approval.
 4. Discover outcomes from issue/remote/development/comment links regardless of comment date. Screen enhancement/design proposals as milestones. When a likely milestone lacks links, use supported exact-key repository search within established source repositories or one relevant parent lookup; record unavailable discovery explicitly. Verify primary event times, relationships and proposal/implementation/release distinctions. Do not assume these discovery operations are exposed.
 5. Apply the rules' bounded scope: inspect issue context and supported comment pages, screen direct PR/MR metadata, and check the dated linked events/runs needed for candidate findings. Do not require unrelated timelines, all CI attempts or artifacts. Do not silently skip an accessible required page.
@@ -59,7 +59,7 @@ Reconcile the four exclusive states per project and globally against the retriev
 
 A lesson needs a documented discovery, decision or conclusion. A passing lab exercise or linked guide alone is an outcome, not a lesson. Preserve event order in action/setback narratives. Distinguish a reported cause from an independently verified cause and a recorded action from a suggestion.
 
-Use the Slack-friendly template: a readable date range, short summary, a short Project roundup index accounting for each retrieved Jira project, all five exact retrospective headings with project/topic groups, bold topic-led bullets and compact direct clickable citations. Remove bracketed IDs/fact labels from the main report while preserving plain-language attribution and uncertainty. Show dates/times only when useful to understand the finding. Separate recorded follow-ups from suggestions; do not invent owners or dates. Include the short About this preview note and keep material gaps beside affected claims. Keep exact times, review states, provenance, counts and acceptance checks in the audit record; show the detailed appendix only when requested.
+Use the Slack-friendly template: a readable date range, short summary, all five exact retrospective headings with project/topic groups, bold topic-led bullets and compact direct clickable citations. Remove bracketed IDs/fact labels from the main report while preserving plain-language attribution and uncertainty. Show dates/times only when useful to understand the finding. Separate recorded follow-ups from suggestions; do not invent owners or dates. Omit the project roundup/index by default. Include the short About this preview note and keep material gaps beside affected claims. Keep exact times, review states, provenance, counts and acceptance checks in the audit record; show the detailed appendix only when requested.
 
 Do not infer historical status from current fields, historical CI state from current badges, or shipment from a merge. Omit Done/Open/newly-completed/carryover/velocity/story-point delivery totals. Use the template's empty states wherever evidence is absent.
 

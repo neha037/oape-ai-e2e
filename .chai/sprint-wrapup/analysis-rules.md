@@ -1,6 +1,6 @@
 # Sprint wrap-up analysis rules
 
-Rules version: pilot-v3.5.
+Rules version: pilot-v3.5.1.
 
 Use these rules with [config.json](config.json), private runtime inputs and the [report template](report-template.md). This revision produces a preview from supported dated evidence. It does not calculate status-at-closure delivery totals.
 
@@ -73,7 +73,7 @@ Apply the same finite review scope to each retrieved issue:
 2. Read the supported comment pages through their terminal page, or record the particular read/continuation that is unavailable. An excerpt is insufficient when the full text or another page remains accessible and is needed for the review.
 3. Screen linked PR/MR metadata for relevant outcomes and dates, including enhancement/design repositories. Apply the discovery rules below even when the issue has no comments or a link occurs in a comment outside the sprint window. Do not recursively follow every link. Open linked documents, specific review/timeline events or dated CI runs when needed to establish, qualify or resolve a candidate finding.
 4. For each candidate finding, verify the actual claim, source link and eligible timestamp. Check the relevant revision/run when making a CI claim. Narrow or omit unsupported wording. A verified merge can stand without a claim about CI.
-5. Record the completed reads, candidate disposition and remaining source gaps. An issue with no qualifying finding can finish this scope after required discovery was attempted and the no-outcome reason was recorded; it need not produce a retrospective bullet. Its project must still be accounted for in the roundup.
+5. Record the completed reads, candidate disposition and remaining source gaps. An issue with no qualifying finding can finish this scope after required discovery was attempted and the no-outcome reason was recorded; it need not produce a retrospective bullet. Its project must still be accounted for in the private coverage record and any material source-gap note.
 
 Complete PR timelines, every historical CI attempt, full logs and artifacts are outside the default scope. Inspect them only when a candidate claim depends on them, such as an asserted root cause, repeated failure or resolution. Do not make a broader claim to justify expanding collection. A short log excerpt cannot prove a complete root cause or the absence of other failures.
 
@@ -156,7 +156,7 @@ Chai collects through authenticated tools. Its available Python analysis runtime
 
 Prefer raw structured records or result references. Do not reconstruct whole pages from model memory or manually retype records to produce authoritative totals. If lossless extraction or reliable calculation is unavailable, omit the exact count and explain why; supported individual findings can remain.
 
-Group related observations and describe one PR/run outcome once even if several issues reference it. Retain each issue in the review record. Null finding limits in config.json mean no hard ceiling. Build the full verified outcome inventory before writing. Place every substantive eligible verified outcome in its required retrospective section, grouped by project/topic with concise bullets. Split long ordinary replies in the same private conversation rather than dropping outcomes. The project roundup is only a navigation index and cannot substitute for section placement.
+Group related observations and describe one PR/run outcome once even if several issues reference it. Retain each issue in the review record. Null finding limits in config.json mean no hard ceiling. Build the full verified outcome inventory before writing. Place every substantive eligible verified outcome in its required retrospective section, grouped by project/topic with concise bullets. Split long ordinary replies in the same private conversation rather than dropping outcomes. The project roundup/index is off by default and cannot substitute for section placement if explicitly requested.
 
 Keep the Recorded fact, Interpretation, Recorded action and Suggested action classifications and stable finding IDs in the private evidence ledger. The main report uses plain language instead of bracketed IDs or fact labels. Attribute reported claims with wording such as “The issue reported…” and mark interpretations with wording such as “This suggests…”; do not turn them into facts when removing labels. Separate recorded follow-ups from suggestions with readable sublabels under Action. Do not rank individuals or speculate about team sentiment.
 
@@ -170,11 +170,11 @@ Build a private outcome inventory from the assessed sources before writing the s
 
 For every eligible verified substantive outcome, the disposition must identify its actual retrospective-section bullet and direct citation. Positive outcomes, including proposal merges and design approvals, must appear in What went well even if also mentioned elsewhere. A project-roundup entry, appendix, Lesson or Action reference alone is insufficient. Otherwise record an evidence-based exclusion, such as outside the exact window, unrelated scope, duplicate of a named outcome, or unsupported/conflicting claim. A low ranking, a word-count target or an old three-finding ceiling is not an exclusion. Do not reclassify a proposal merge as only a lesson or follow-up to bypass What went well. A separate design decision can also support Lessons when independently justified; it does not replace the positive merge milestone.
 
-Render a Project roundup accounting for every project actually present in the retrieved issue set. Use the authoritative Jira project field. If a product/component label is available, show it alongside the project key. Do not infer a product solely from the key or assume one project equals one product. Use one short navigation line per project indicating the relevant retro sections, or its explicit evidence gap. Put the actual outcomes and direct citations in those retrospective sections, rather than duplicating the complete narrative in the index. Keep raw issue lists in the ledger.
+Keep an internal project-coverage record accounting for every project actually present in the retrieved issue set. Do not render a project roundup/index in the default report. Use the authoritative Jira project field. If a product/component label is available, show it alongside the project key. Do not infer a product solely from the key or assume one project equals one product. Map each project to its actual retro groups or explicit evidence gap in the audit record. Put the actual outcomes and direct citations in the retrospective sections. If an index is explicitly requested, keep it short and do not duplicate the narrative. Keep raw issue lists in the ledger.
 
 For a project with no verified eligible outcome, explicitly state whether none was found within reviewed scope, accessible review remains Pending/Not started, or source/discovery gaps prevent a conclusion. Do not invent an achievement for balance. For one event spanning projects, describe it once in its required retrospective section, preserve all issue/project associations and cross-reference the project groups rather than counting it as separate deliveries.
 
-Compare the distinct retrieved project set with index entries and actual retro groups. Reconcile every substantive verified outcome to its section, not just a project entry. Keep source discovery and report coverage separate: incomplete review may leave undiscovered milestones even when every known outcome has been rendered.
+Compare the distinct retrieved project set with actual retro groups and source-gap records. Reconcile every substantive verified outcome to its section, not just a project entry. Keep source discovery and report coverage separate: incomplete review may leave undiscovered milestones even when every known outcome has been rendered.
 
 ## Executable retrospective-section coverage check
 
@@ -203,7 +203,7 @@ Record the current formatting time separately from the original evidence/selecti
 
 ## Report layout and acceptance checks
 
-Use the template's Slack-friendly layout: a short title/date range, two-sentence summary, compact project index, and all five exact retrospective headings with project/topic groups and direct source links. Keep all substantive verified outcomes in those sections. Use up to two sentences per finding; include an impact only when it is documented. Keep terminology the team needs, but explain the outcome before technical detail.
+Use the template's Slack-friendly layout: a short title/date range, two-sentence summary and all five exact retrospective headings with project/topic groups and direct source links. Keep all substantive verified outcomes in those sections. Use up to two sentences per finding; include an impact only when it is documented. Keep terminology the team needs, but explain the outcome before technical detail.
 
 Avoid bracketed finding IDs, repetitive fact labels, raw ISO timestamps, wide tables and audit narration in the main report. Use ordinary dates when useful and exact clock times only when the sequence or cutoff matters. Keep exact timestamps and source identities in the evidence record.
 
@@ -220,7 +220,7 @@ Evaluate these checks on every run. Render their full Pass, Partial or Fail chec
 - **Review scope**: every retrieved issue has one reconciled state based on inspected references. Reviewed and Limited issues have no remaining accessible required work. Pending/Not started makes coverage Partial. Formatting does not upgrade these states.
 - **Evidence and classification**: every displayed subclaim has an eligible timestamp in the evidence record, a direct clickable citation in the main report and supported wording. Grouped events each have a citation. Unsupported findings are omitted or narrowed. Lessons need a documented discovery/decision; empty sections are valid. Plain-language attribution preserves the fact/interpretation distinction.
 - **Outcome and project coverage**: every retrieved project is accounted for and the actual section validator was run on the full outcome inventory and exact report. Known positive milestones must be in What went well; a roundup/other-section mention is insufficient. Use the actual validator status and disclose incomplete discovery separately. An unrun validator or incomplete discovery cannot be marked Pass. Correct missing known outcomes before returning.
-- **Presentation and boundary**: the project roundup and all five exact retrospective headings remain, summaries and topic-led bullets are readable, material gaps are visible, recorded follow-ups and suggestions are distinguishable, and detailed audit notes follow the requested appendix setting. No publication, settings write, scheduling or historical delivery totals occurred.
+- **Presentation and boundary**: all five exact retrospective headings remain, no redundant index appears by default, summaries and topic-led bullets are readable, material gaps are visible, recorded follow-ups and suggestions are distinguishable, and detailed audit notes follow the requested appendix setting. No publication, settings write, scheduling or historical delivery totals occurred.
 
 Only cite or offer a saved appendix/ledger when it actually exists and its references can be reopened. If storage is unavailable, state that limitation when it affects evidence reuse or requested continuation; do not claim durable cross-run recovery. The optional appendix does not change private audience restrictions.
 

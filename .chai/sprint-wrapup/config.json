@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "pilot-v3.5",
+  "rulesVersion": "pilot-v3.5.1",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,
@@ -38,8 +38,8 @@
     "paging": "Use native continuation or validated all-seen ID/key exclusions; a key-range cutoff is not proof of cross-project completeness.",
     "reviewScope": "Inspect issue context and supported comment pages, screen direct PR/MR metadata, and verify evidence needed for candidate findings. Exhaustive CI attempts, artifacts and unrelated timelines are outside the default scope. See analysis-rules.md for completion and source-limit rules.",
     "reviewStates": "Use one mutually exclusive state per retrieved issue. Separate unavailable required evidence from unfinished accessible work. Reassess prior detailed/partial labels from saved source references; do not relabel them automatically.",
-    "reportStyle": "Use the project roundup as a short navigation index. Put every substantive verified eligible outcome in its proper retrospective section, grouped by project/topic. Proposal/design milestones, implementation outcomes and releases belong in What went well. Null finding/action limits mean no hard truncation; keep each bullet concise.",
-    "appendix": "Evaluate all acceptance checks and retain evidence references where supported. Render the detailed private coverage appendix only when explicitly requested; this does not make retention durable or permit hiding material limitations.",
+    "reportStyle": "Default output is a short summary, the five exact retrospective headings grouped by project/topic, and a brief material-coverage note. Omit the project roundup/index. Keep substantive verified outcomes in their proper sections and retain the coverage validator. An index is optional only when explicitly requested.",
+    "appendix": "Off by default. Evaluate all checks internally and render the detailed audit appendix only when explicitly requested in an authorised context. A heading saying Private does not change host access controls. Keep material limitations visible in the short report note regardless.",
     "formatOnly": "An explicit format-only request restyles the existing selected sprint/window using verifiable retained evidence. It does not resolve a new sprint or claim a fresh analysis. Targeted reads to recover missing citations are allowed; disclose any remaining evidence gaps.",
     "discovery": "Use issue context, supported remote/development links and comment links regardless of comment date as discovery leads. Verify the linked event date separately. For missing links use supported exact-key repository search in established repositories; disclose unavailable discovery instead of claiming no outcome.",
     "coverage": "Issue review, outcome discovery, project representation and placement in the five retrospective sections are separate checks. A roundup, appendix, Lesson or Action mention does not cover a positive milestone missing from What went well.",
@@ -55,7 +55,7 @@
   ],
   "reportStyle": "slack-friendly",
   "includeCoverageAppendixByDefault": false,
-  "includeProjectRoundup": true,
+  "includeProjectRoundup": false,
   "requireProjectCoverage": true,
   "requireOutcomeDisposition": true,
   "requireSectionCoverage": true
