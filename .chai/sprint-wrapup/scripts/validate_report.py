@@ -1,4 +1,4 @@
-"""Offline section-coverage checks for pilot-v3.5.1.
+"""Offline section-coverage checks for pilot-v3.6.
 
 Call validate_report(ledger, report_text) in an existing Python runtime.
 This module performs no network calls, file reads/writes or publishing.
@@ -16,6 +16,7 @@ This checks supplied-record coverage, not upstream completeness or claim truth.
 
 from datetime import datetime
 from html import unescape
+import hashlib
 import re
 from urllib.parse import urlsplit, urlunsplit
 
@@ -119,6 +120,7 @@ def validate_report(ledger, report_text):
         "excluded_outcomes": [],
         "unverified_candidates": [],
         "collection_complete": False,
+        "report_sha256": hashlib.sha256(report_text.encode("utf-8")).hexdigest() if isinstance(report_text, str) else None,
         "limitation": (
             "Checks citation placement against supplied outcome records; "
             "does not discover missing sources or verify report wording."

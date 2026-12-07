@@ -1,9 +1,9 @@
 {
-  "rulesVersion": "pilot-v3.5.1",
+  "rulesVersion": "pilot-v3.6",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,
-  "allowProvisionalSprintSelection": true,
+  "allowProvisionalSprintSelection": false,
   "includeStatusAtClosureTotals": false,
   "runtimeInputs": [
     "jiraSite",
@@ -26,11 +26,12 @@
     "entrypoint": "prompts/sprint-wrap-up-pilot.md",
     "analysisRules": "analysis-rules.md",
     "reportTemplate": "report-template.md",
-    "coverageValidator": "scripts/validate_report.py"
+    "coverageValidator": "scripts/validate_report.py",
+    "runController": "scripts/run_control.py"
   },
   "_notes": {
     "runtimeInputs": "Provide real values privately in the current request or approved private task instructions. An ignored local file is not available to a remote bot.",
-    "sprintSelection": "Resolve afresh on every new analysis invocation. A format-only continuation preserves its existing sprint/window. If listing completeness or ranking metadata cannot be established, label the selected returned closed candidate provisional.",
+    "sprintSelection": "Preflight actual authenticated closed-sprint offset pages with inspect_sprint_pages. Advance by returned rows, not requested limit. Full runs require terminal page proof and verified ranking/ownership. If the capability is not exposed, return the exact integration gap before issue review; do not fabricate metadata or use browser/unauthenticated requests.",
     "preview": "Return the proposed report only in the existing authorised private conversation. Do not create a channel report, new report thread, or schedule.",
     "counts": "A retrieved-record count is not a sprint or delivery total. Omit all status-at-closure delivery totals in this version.",
     "evidence": "Use timestamped evidence within the selected sprint window. Current issue status and current CI badges are not historical proof.",
@@ -43,7 +44,9 @@
     "formatOnly": "An explicit format-only request restyles the existing selected sprint/window using verifiable retained evidence. It does not resolve a new sprint or claim a fresh analysis. Targeted reads to recover missing citations are allowed; disclose any remaining evidence gaps.",
     "discovery": "Use issue context, supported remote/development links and comment links regardless of comment date as discovery leads. Verify the linked event date separately. For missing links use supported exact-key repository search in established repositories; disclose unavailable discovery instead of claiming no outcome.",
     "coverage": "Issue review, outcome discovery, project representation and placement in the five retrospective sections are separate checks. A roundup, appendix, Lesson or Action mention does not cover a positive milestone missing from What went well.",
-    "validator": "Load the offline pure-Python coverage validator at the same pin and call validate_report(ledger, report_text) in the available analysis runtime. Feed all source-verified outcome records before narrative selection. It checks citation placement, not source completeness or wording. If unavailable, report validation as not run; never invent a Pass."
+    "validator": "Load the offline pure-Python coverage validator at the same pin and call validate_report(ledger, report_text) in the available analysis runtime. Feed all source-verified outcome records before narrative selection. It checks citation placement, not source completeness or wording. If unavailable, report validation as not run; never invent a Pass.",
+    "completion": "Use plan_run after collection and every batch. Pending or Not started always returns more work, not a finished report. An actual host/provider limit needs kind, reason and evidence_ref and yields a checkpoint. Only may_render_report=true permits the completed report.",
+    "collection": "Prefer bulk issue context/comments, reuse verified saved records, read only missing comment pages, and cache shared PR/MR metadata and dated CI evidence once. Finish context across projects, then event metadata, then necessary claim checks. Never silently skip readable required evidence."
   },
   "maxRecordedActions": null,
   "reviewBatchSize": 15,
@@ -58,5 +61,8 @@
   "includeProjectRoundup": false,
   "requireProjectCoverage": true,
   "requireOutcomeDisposition": true,
-  "requireSectionCoverage": true
+  "requireSectionCoverage": true,
+  "requireRunReadinessCheck": true,
+  "completionPolicy": "verified-sprint-and-finished-accessible-review",
+  "collectionStrategy": "bulk-first-breadth-first"
 }

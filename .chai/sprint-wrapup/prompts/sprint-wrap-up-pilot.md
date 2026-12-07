@@ -1,74 +1,66 @@
 # Manual sprint wrap-up preview
 
-Rules version: pilot-v3.5.1.
+Rules version: pilot-v3.6.
 
-Generate a readable five-section retrospective preview from verified dated evidence with a short coverage note. Include the detailed private coverage appendix only when explicitly requested. Use the bounded review scope and finite stopping rules; retain provisional sprint selection and exclude status-at-closure delivery totals.
+Complete the accessible review before returning the five-section wrap-up. The run controller gates selection, remaining batches and the exact validated report. A real execution limit returns a collection checkpoint; missing pagination capability returns an integration gap before full analysis.
 
-## Load the pinned files
+## Load one pinned revision
 
-Load these files from the same repository commit as this entrypoint:
+Load these from the same repository commit as this entrypoint:
 
 1. `../config.json`
 2. `../analysis-rules.md`
 3. `../report-template.md`
-4. `../scripts/validate_report.py`
+4. `../scripts/run_control.py`
+5. `../scripts/validate_report.py`
 
-Obtain `jiraSite`, `boardId`, `sourceChannel` and `outputChannel` privately from the authorised request or approved private task instructions. The null example is not a working default; an ignored local file is not available to the bot. These workflow inputs do not grant source permissions or establish persistent configuration.
+Use the existing approved Python analysis runtime to evaluate the trusted controller and validator source in a namespace and call their pure functions. Neither helper fetches data, accesses files, publishes, extends the host budget or provisions tools. The executor must call its exposed authenticated source tools for each requested action. If helper execution is not available, report that integration gap; do not invent an execution result.
 
-## Preview context and supported reads
+Obtain `jiraSite`, `boardId`, `sourceChannel` and `outputChannel` privately for this run. These workflow inputs do not grant permissions or establish saved settings. Reply in the current authorised private conversation. Omit the project roundup and audit appendix by default; an explicitly requested compact test receipt is allowed.
 
-An existing authorised DM is valid while channel onboarding is pending. The footer identifies the answering persona, not a target channel mapping. Return the preview, and any requested appendix, in the same private conversation or private artifact. The future output channel is later delivery intent.
+## Preflight sprint pagination before issue review
 
-Keep shared settings unchanged. Do not publish a channel report, create a new report thread, save private settings, schedule work or modify source systems.
+Start with `inspect_sprint_pages(board_id, [])`. Follow its next_request through the exposed authenticated closed-sprint listing operation. Save the actual raw response metadata and values, then call the function again.
 
-Use the configured authenticated Jira, repository, CI and discussion tools and retain valid result references. Do not invent internal tool names, endpoints, scripts or network credentials. An unauthenticated URL failure is not an authenticated permission result. Follow normal provider retry guidance; do not repeatedly retry an unavailable read.
+The required operation supports state=closed, startAt and maxResults and returns the real page values plus paging receipts. A requested limit is not an effective page size. If 100 is requested but 50 rows return at offset zero with isLast=false, the next offset is 50. Follow the controller until a terminal receipt is verified; exclude foreign-origin candidates and rank actual completion times.
 
-Dedicated sprint lookup, board-column configuration and changelogs are optional here. Their absence is a limitation, not a reason to withhold a supported preview.
+A flattened listing without usable offset/terminal proof is a capability gap. Use only supported discovery to locate an authenticated paginated operation. If it is unavailable, return the exact required contract and observed missing fields/controls. Do not begin the expensive issue review, repeat an unauthenticated URL, request broader grants without evidence, or conceal the gap behind another provisional full report.
 
-## Formatting an existing preview
+Full-run selection must be verified. Missing candidate identity, origin, start or actual completion is a metadata gap needing an exposed authenticated read/adapter; do not invent values. Keep the selected sprint/window fixed in this run.
 
-If the user explicitly asks for a format-only update, keep the existing selected sprint/window, evidence age, ledger and qualifications. Reuse only verifiable retained source records and recover real clickable source links. Make targeted source reads if necessary; do not repeat full collection or select a new sprint just to restyle the report.
+## Collect efficiently and drive the queue
 
-Skip the new-selection and full-collection steps for a format-only request. It uses the original verifiable context, not a fresh runtime setup. If that context cannot be recovered, return a short diagnostic. State that the report was reformatted from existing evidence. Keep the original selection/collection times separate from the current formatting time in the audit record. Missing references require narrower/omitted claims and disclosure, not invented links or fresh-analysis claims. Follow the full format-only rules in analysis-rules.md, then apply the rendering/check steps below.
+1. Collect the full accessible cross-project issue inventory with valid native paging or the rules' validated all-seen exclusions. Retain the terminal-query receipt and selected sprint ID. Do not restrict the query to the board's display project or use key-range cutoffs.
+2. Prefer a supported bulk read of issue context, descriptions, project fields, comments and links. If a returned comment field contains every reported unique comment ID and its full body, reuse it; do not refetch that thread issue by issue. A zero total with no comment array is valid. Page only missing/truncated comment bodies. If bulk fields are not exposed, use the supported detail reads and record that execution cost.
+3. Retain raw result references. Build the issue review manifest from the real inventory. Missing review rows are Not started, not omitted from totals. Run `plan_run(manifest)` to choose the next work.
+4. Execute each returned batch (15 by default) without asking for confirmation between batches. Work breadth first: context/comments/source links across projects, then primary PR/MR event metadata, then necessary claim-specific CI/review/doc checks. Pending rows name next_phase as context, events or claims and list their remaining accessible reads.
+5. Cache shared source metadata by canonical source identity and cache CI by its specific run/revision. Keep original citations and exact timestamps. Do not repeatedly fetch one shared PR for several issues, inspect optional histories before required core work, or expand into all CI attempts/artifacts.
+6. Follow external/development links and comment URLs regardless of comment date as discovery leads. Verify each primary event's own date. Inspect proposal/design milestones as well as implementation/release outcomes; missing links use supported bounded discovery or a recorded source gap.
+7. Update evidence_refs, remaining_reads and source_gaps from actual results. Reviewed to scope requires evidence and no remaining required reads/gaps. Limited requires evidence, an actual unavailable required source and no remaining accessible reads. Inaccessible optional artifacts do not create required work.
+8. After every batch, checkpoint the updated manifest, source cache/outcome inventory and raw result references using supported private run/conversation storage. Record the real checkpoint reference if available; do not claim durable cross-run persistence. Call `plan_run` again. A review_batch decision means continue, even if a readable report could already be written.
+9. Attempt the configured discussion scan once through supported reads, preserving dated message citations or its coverage/source limitation. It does not justify repeatedly restarting issue work.
+10. If an actual host/provider limit prevents more work, supply stop={kind, reason, evidence_ref} from the observed result. plan_run returns a checkpoint and resume_action, never a completed report with pending accessible work. Explain the actual limit and remaining queue. If checkpoint storage is unavailable, disclose it and preserve a compact recoverable record in this private conversation.
 
-## Select and fix the reporting window
+Minimum inputs permit collection to begin; they never authorise early finalisation. Do not stop because a batch, project, selected set of findings or self-imposed time target is finished.
 
-For a new analysis invocation, read the board's closed-sprint listing afresh and follow supported continuation controls. Exclude known foreign-origin sprints, prefer confirmed ownership and rank usable candidates by actual completion time. Retain the candidate ID, closed state, start, actual completion, metadata sources and selection time.
+## Draft and enforce the completion gate
 
-Listing metadata or a matching structured Jira Sprint field may supply candidate details. A separate lookup is not mandatory. Use Verified only with the rules' coverage, ownership and ranking proof; otherwise say Provisional and identify the missing guarantee.
+When plan_run returns draft_report, build the complete source-backed outcome ledger and draft the readable five-section report. Keep every substantive verified eligible outcome in its required section, grouped by project. Positive proposal/implementation/release milestones belong in What went well, with no hard finding-count ceiling.
 
-Missing/conflicting required window metadata needs a diagnostic. Do not substitute an active sprint, planned end or stale fixed ID. Keep the selected sprint/window fixed within this run. Reuse earlier evidence only for that same window; an explicit continuation keeps its original selection.
+Set the outcome ledger's collection_complete from the controller's actual result. Required source gaps keep it false even though accessible work may be finished. Run `validate_report(ledger, report_text)`, then pass the actual result and exact report_text to `plan_run(manifest, report_text, coverage)`.
 
-## Collect and assess in bounded batches for analysis runs
+Follow the returned action:
+- review_batch / collect_inventory / fetch_sprint_page: continue the required work.
+- repair_report / validate_report / reconcile_*: correct the stated issue and rerun the checks.
+- checkpoint / capability_gap / invalid: return the concise checkpoint/integration diagnostic, with no completed wrap-up.
+- ready with may_render_report=true: return the five-section report and short material-coverage note.
 
-1. Query the selected sprint across projects, including unfinished work. Use native paging or validated all-seen ID/key exclusions with the unchanged base predicate. Never use a key-range cutoff as proof of cross-project completeness. Retain page receipts, deduplicate and reconcile prior counts. A successful empty query is valid; an unavailable issue query with no usable response is a missing minimum.
-2. Recover prior raw records, evidence references and ledger entries when verifiable. Reassess them under pilot-v3.5.1. Do not automatically turn old detailed/partial labels into new completion states or use an earlier report as independent evidence.
-3. Use reviewBatchSize (15) from config.json. Prioritise projects without assessment, then remaining accessible work. Continue between batches without asking for approval.
-4. Discover outcomes from issue/remote/development/comment links regardless of comment date. Screen enhancement/design proposals as milestones. When a likely milestone lacks links, use supported exact-key repository search within established source repositories or one relevant parent lookup; record unavailable discovery explicitly. Verify primary event times, relationships and proposal/implementation/release distinctions. Do not assume these discovery operations are exposed.
-5. Apply the rules' bounded scope: inspect issue context and supported comment pages, screen direct PR/MR metadata, and check the dated linked events/runs needed for candidate findings. Do not require unrelated timelines, all CI attempts or artifacts. Do not silently skip an accessible required page.
-6. Give each retrieved issue one state: Reviewed to scope, Limited by unavailable evidence, Pending, or Not started. Record actual reads, source gaps and next required work. Limited means the other accessible required work is finished; do not endlessly requeue inaccessible sources.
-7. Validate each finding independently of its issue's progress. Retain exact eligible timestamps, direct links for every grouped event, source qualifications and new/reused provenance. An issue can finish without yielding a finding. Missing claim evidence requires omission or narrower wording.
-8. Search the discussion source with supported filters. A thread timestamp is discovery only; a finding needs its message time and citation. Unknown indexing/freshness or unavailable live reads remain explicit source gaps.
-9. Stop when all retrieved issues are Reviewed or Limited, or a real execution/tool limit prevents more work. If stopping early, name that limit and preserve remaining accessible work privately. Do not continually expand review to optional history.
+Validation is fingerprinted to the exact draft; rerun it after any edit. Unavailable required sources may produce complete_with_source_limits after all accessible work is finished. That is different from unfinished review: name the source limits, and keep the actual coverage status Partial where warranted.
 
-## Process, classify and render
+Apply the evidence, classification and six acceptance checks. Do not infer historical state from current fields or shipment from a merge. Do not invent facts, lessons, owners, deadlines or delivery totals.
 
-Use the available Python analysis runtime for lossless deduplication, timestamp checks and ledger/count reconciliation when raw records are available. Do not reconstruct authoritative pages from memory or assume the sandbox has network access. Omit exact counts that cannot be reproduced.
+## Boundary and explicit debug requests
 
-Reconcile the four exclusive states per project and globally against the retrieved records. Re-evaluate carried-forward findings under the new rules. Build the private outcome inventory and account for every retrieved project before writing the report. Every verified substantive eligible outcome needs its correct retrospective-section bullet and direct source citation. Positive milestones must appear under What went well; the roundup, Lessons or Actions alone do not cover them. Use no hard finding/action limits. Group by project/topic and keep each bullet concise rather than dropping outcomes.
+Keep everything in the current authorised private context. Do not publish a channel report, create a new report thread, schedule, save private settings or modify source systems.
 
-A lesson needs a documented discovery, decision or conclusion. A passing lab exercise or linked guide alone is an outcome, not a lesson. Preserve event order in action/setback narratives. Distinguish a reported cause from an independently verified cause and a recorded action from a suggestion.
-
-Use the Slack-friendly template: a readable date range, short summary, all five exact retrospective headings with project/topic groups, bold topic-led bullets and compact direct clickable citations. Remove bracketed IDs/fact labels from the main report while preserving plain-language attribution and uncertainty. Show dates/times only when useful to understand the finding. Separate recorded follow-ups from suggestions; do not invent owners or dates. Omit the project roundup/index by default. Include the short About this preview note and keep material gaps beside affected claims. Keep exact times, review states, provenance, counts and acceptance checks in the audit record; show the detailed appendix only when requested.
-
-Do not infer historical status from current fields, historical CI state from current badges, or shipment from a merge. Omit Done/Open/newly-completed/carryover/velocity/story-point delivery totals. Use the template's empty states wherever evidence is absent.
-
-## Verify and return
-
-Run validate_report(ledger, report_text) from the pinned coverage validator in the available Python analysis runtime. Feed all scoped primary-source outcome records before narrative selection, the exact selected window and actual collection completeness. Preserve the function result in the private audit record. Correct missing known outcomes/citations and run it again after report edits.
-
-A citation only in the project roundup or appendix cannot cover a missing retrospective finding. If the runtime/check cannot run, disclose that limitation and do not claim coverage Pass. Partial collection and undiscovered outcomes remain a separate limitation even when every supplied outcome is placed.
-
-Apply the six acceptance checks, including the executable section-placement result in the analysis rules. Correct unsupported claims and missing citations before replying. Report Partial coverage honestly; do not claim all-sprint completeness from a partial inventory or complete review while accessible required work remains.
-
-Return the readable PREVIEW with its short coverage note when the minimum is established. Render the detailed private appendix only when explicitly requested. Missing optional reads should not produce another capability inventory. A genuinely missing minimum uses only the template's concise diagnostic. Keep the loaded commit/version and actual private-input/storage status in the audit record or requested appendix; do not clutter the main report or claim storage that does not exist.
+A user may explicitly request an unfinished diagnostic preview or a format-only continuation. Label it accurately and preserve its original window/evidence age; it is not a completed fresh run and cannot pass the completion test. The normal fresh-run request uses the gate above and does not depend on earlier chats.
