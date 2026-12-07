@@ -56,7 +56,7 @@ def comments(key, offset, total=3):
     return header + blocks + ("\nNext offset: %d" % end if end < total else "")
 
 
-class ChaiTests(unittest.TestCase):
+class ChaiHarness(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -101,6 +101,7 @@ class ChaiTests(unittest.TestCase):
                 self.assertEqual(receipt["ingestion"], "accepted", receipt)
         self.fail("collection loop failed to finish")
 
+class ChaiTests(ChaiHarness):
     def test_inventory_exclusions_and_terminal_empty_are_not_native_rest(self):
         self.inventory()
         checkpoint = json.loads((self.directory / "checkpoint.json").read_text())
@@ -355,6 +356,172 @@ class ChaiTests(unittest.TestCase):
         self.inventory()
         for path in self.directory.rglob("*"):
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o700 if path.is_dir() else 0o600)
+
+
+def numbered_comments(key, offset, total=5, local_numbers=True):
+    end = min(offset + 2, total)
+    prefix = (
+        "Latest Jira State:\n[%s] Fictional work\nType: Story | Status: In Progress\n"
+        "Parent: OTHER-9 | https://jira.example.invalid/browse/OTHER-9\n"
+        "Linked Jira Issues:\n- relates to: THIRD-7 (Relates)\n"
+        "Description:\nReferences to FOURTH-11 are ordinary issue context.\n"
+        "Comments: %d total; showing %d oldest first:\n") % (key, total, end - offset)
+    return prefix + "\n\n".join(
+        "%d. (comment id %d, 2031-01-02T10:00:00Z, Fictional Reader) Full body %d.\n"
+        "   Another reference FIFTH-3 must not change issue identity." % (
+            i - offset + 1 if local_numbers else i + 1, 100 + i, i)
+        for i in range(offset, end))
+
+
+class LiveRenderingRegressionTests(ChaiHarness):
+    def test_numbered_records_parent_and_related_keys_are_not_primary_identity(self):
+        parsed = C.parse_comments(numbered_comments("ALPHA-1", 0), "ALPHA-1", 0)
+        self.assertEqual([c["id"] for c in parsed["comments"]], ["100", "101"])
+        self.assertEqual(parsed["total"], 5)
+        self.assertEqual(parsed["next_offset"], 2)
+        self.assertIn("FIFTH-3", parsed["comments"][1]["rendered_block"])
+        self.assertIn("requested-offset", parsed["pagination_basis"])
+
+    def test_range_less_later_pages_accept_local_or_global_ordinals(self):
+        for local in (True, False):
+            with self.subTest(local=local):
+                page = C.parse_comments(numbered_comments("ALPHA-1", 2, local_numbers=local),
+                                        "ALPHA-1", 2)
+                self.assertEqual(page["next_offset"], 4)
+        terminal = C.parse_comments(numbered_comments("ALPHA-1", 4), "ALPHA-1", 4)
+        self.assertEqual([c["id"] for c in terminal["comments"]], ["104"])
+        self.assertIsNone(terminal["next_offset"])
+
+    def test_paging_metadata_comes_from_comments_header_only(self):
+        text = numbered_comments("ALPHA-1", 0).replace(
+            "References to FOURTH-11 are ordinary issue context.",
+            "Example from another source: 22 total, newest first; showing 7.")
+        parsed = C.parse_comments(text, "ALPHA-1", 0)
+        self.assertEqual(parsed["total"], 5)
+        self.assertEqual(parsed["next_offset"], 2)
+
+    def test_primary_identity_is_still_checked(self):
+        with self.assertRaisesRegex(C.ChaiCollectionError, "primary issue"):
+            C.parse_comments(numbered_comments("BETA-2", 0), "ALPHA-1", 0)
+
+    def test_numbered_records_in_description_do_not_become_comment_rows(self):
+        text = numbered_comments("ALPHA-1", 0).replace(
+            "References to FOURTH-11 are ordinary issue context.",
+            "1. (comment id 9999, 2031-01-01T00:00:00Z, Example) Documentation only.")
+        parsed = C.parse_comments(text, "ALPHA-1", 0)
+        self.assertEqual([c["id"] for c in parsed["comments"]], ["100", "101"])
+
+    def test_range_less_page_still_checks_shown_total_ids_and_order(self):
+        original = numbered_comments("ALPHA-1", 0)
+        for text in (
+            original.replace("showing 2", "showing 3"),
+            original.replace("5 total", "1 total"),
+            original.replace("2. (comment id 101", "2. (comment id 100"),
+            original.replace("2. (comment id", "4. (comment id"),
+            original.replace("oldest first", "newest first"),
+            original.replace("comment id 101", "comment id unreadable"),
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(C.ChaiCollectionError):
+                    C.parse_comments(text, "ALPHA-1", 0)
+
+    def legacy_rejected_page(self):
+        from unittest.mock import patch
+        self.inventory()
+        for request in self.next(limit=2, issue_keys=["ALPHA-1"]):
+            if request["operation"] == "details":
+                self.answer(request, details("ALPHA-1"))
+            else:
+                source = request
+                with patch.object(C, "parse_comments", side_effect=C.ChaiCollectionError("legacy parser layout rejection")):
+                    self.answer(request, numbered_comments("ALPHA-1", 0))
+        retry = self.next(limit=1, issue_keys=["ALPHA-1"])[0]
+        checkpoint = self.directory / "checkpoint.json"
+        state = json.loads(checkpoint.read_text())
+        state["version"] = "chai-collector-v1"
+        checkpoint.write_text(json.dumps(state))
+        return source, retry
+
+    def test_upgrade_and_disk_only_reuse_preserve_sources_and_original_rejection(self):
+        source, retry = self.legacy_rejected_page()
+        before = C.verify(self.directory)
+        original_bytes = (self.directory / "checkpoint.json").read_bytes()
+        upgrade = C.upgrade_checkpoint(self.directory, from_commit=PIN, workflow_commit="b" * 40)
+        self.assertTrue(upgrade["upgraded"])
+        self.assertEqual(Path(upgrade["backup_path"]).read_bytes(), original_bytes)
+        result = C.reuse_saved(self.directory, source_request_id=source["id"], request_id=retry["id"])
+        self.assertEqual(result["ingestion"], "accepted", result)
+        state = json.loads((self.directory / "checkpoint.json").read_text())
+        self.assertEqual(state["requests"][source["id"]]["state"], "rejected")
+        self.assertEqual(state["requests"][retry["id"]]["reused_from"], source["id"])
+        self.assertEqual(state["workflow_commit"], "b" * 40)
+        after = C.verify(self.directory)
+        self.assertEqual(after["evidence_digest"], before["evidence_digest"])
+        self.assertEqual(after["sources_verified"], before["sources_verified"])
+        self.assertEqual(self.next(limit=1, issue_keys=["ALPHA-1"])[0]["args"]["offset"], 2)
+        self.assertTrue(C.reuse_saved(self.directory, source_request_id=source["id"],
+                                     request_id=retry["id"])["replayed"])
+        self.assertFalse(C.upgrade_checkpoint(self.directory, from_commit=PIN,
+                                             workflow_commit="b" * 40)["upgraded"])
+
+    def test_upgrade_preserves_already_accepted_legacy_comment_pages(self):
+        self.inventory()
+        for request in self.next(limit=2, issue_keys=["ALPHA-1"]):
+            self.answer(request, details("ALPHA-1") if request["operation"] == "details"
+                        else comments("ALPHA-1", 0))
+        checkpoint = self.directory / "checkpoint.json"
+        state = json.loads(checkpoint.read_text())
+        state["version"] = "chai-collector-v1"
+        checkpoint.write_text(json.dumps(state))
+        before = C.verify(self.directory)
+        C.upgrade_checkpoint(self.directory, from_commit=PIN, workflow_commit="b" * 40)
+        self.assertEqual(C.verify(self.directory)["evidence_digest"], before["evidence_digest"])
+        self.assertEqual(self.next(limit=1, issue_keys=["ALPHA-1"])[0]["args"]["offset"], 2)
+
+    def test_old_checkpoint_needs_explicit_upgrade_before_progress(self):
+        source, retry = self.legacy_rejected_page()
+        original = (self.directory / "checkpoint.json").read_bytes()
+        with self.assertRaisesRegex(C.ChaiCollectionError, "upgrade_checkpoint"):
+            C.step(self.directory)
+        with self.assertRaisesRegex(C.ChaiCollectionError, "upgrade_checkpoint"):
+            C.reuse_saved(self.directory, source_request_id=source["id"], request_id=retry["id"])
+        self.assertEqual((self.directory / "checkpoint.json").read_bytes(), original)
+
+    def test_upgrade_wrong_pin_preserves_checkpoint(self):
+        self.legacy_rejected_page()
+        original = (self.directory / "checkpoint.json").read_bytes()
+        with self.assertRaises(C.ChaiCollectionError):
+            C.upgrade_checkpoint(self.directory, from_commit="c" * 40, workflow_commit="b" * 40)
+        self.assertEqual((self.directory / "checkpoint.json").read_bytes(), original)
+
+    def test_reuse_refuses_a_different_issue_or_comment_offset(self):
+        source, retry = self.legacy_rejected_page()
+        C.upgrade_checkpoint(self.directory, from_commit=PIN, workflow_commit="b" * 40)
+        other = self.next(limit=1, issue_keys=["BETA-2"])[0]
+        with self.assertRaises(C.ChaiCollectionError):
+            C.reuse_saved(self.directory, source_request_id=source["id"], request_id=other["id"])
+        C.reuse_saved(self.directory, source_request_id=source["id"], request_id=retry["id"])
+        offset_two = self.next(limit=1, issue_keys=["ALPHA-1"])[0]
+        with self.assertRaises(C.ChaiCollectionError):
+            C.reuse_saved(self.directory, source_request_id=source["id"], request_id=offset_two["id"])
+
+    def test_numbered_page_recovery_finishes_with_exact_total_unique_ids(self):
+        self.inventory()
+        for _ in range(12):
+            requests = self.next(limit=2, issue_keys=["ALPHA-1"])
+            if not requests:
+                break
+            for request in requests:
+                payload = (numbered_comments("ALPHA-1", request["args"]["offset"])
+                           if request["operation"] == "comments" else details("ALPHA-1"))
+                result = self.answer(request, payload)
+                self.assertEqual(result["ingestion"], "accepted", result)
+        state = json.loads((self.directory / "checkpoint.json").read_text())
+        pages = [r["parsed"] for r in state["requests"].values()
+                 if r["state"] == "accepted" and r["operation"] == "comments"]
+        self.assertEqual([p["offset"] for p in pages], [0, 2, 4])
+        self.assertEqual(len({c["id"] for p in pages for c in p["comments"]}), 5)
+        self.assertEqual(C.status(self.directory, issue_keys=["ALPHA-1"])["status"], "complete")
 
 
 if __name__ == "__main__":

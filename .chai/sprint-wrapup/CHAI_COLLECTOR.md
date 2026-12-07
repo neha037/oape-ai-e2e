@@ -7,7 +7,7 @@ checkpoints. The optional standalone REST collector is documented in COLLECTOR.m
 
 Entrypoint: [prompts/chai-collection-pilot.md](prompts/chai-collection-pilot.md).
 Load that prompt, this guide and scripts/chai_collect.py at one exact commit.
-Rules: pilot-v3.8. Transport/checkpoint version: chai-collector-v1.
+Rules: pilot-v3.8.1. Transport/checkpoint version: chai-collector-v1.1.
 
 ## Supported scope
 
@@ -121,7 +121,7 @@ Replaying identical data is idempotent; answering the same ID differently fails.
 The adapter handles the documented Chai-style issue blocks, full issue sections,
 and rendered oldest-first comment ranges. It validates listing counts and
 Type/Status lines; exact-query empty results; issue identity; section boundaries;
-comment range, total, IDs, timestamps, order and continuation; duplicate IDs and
+comment range when exposed, total, IDs, timestamps, order and continuation; duplicate IDs and
 changed totals. Full rendered comment blocks are retained without rewriting
 bodies. Remote-link source lines preserve titles and URLs separately from parents.
 
@@ -204,3 +204,51 @@ bounded retries, mismatched issues, count drift, duplicate comment IDs, original
 payload hashes, private permissions, idempotency, separate-process recovery,
 mid-comment-page resume and compatibility with the existing analysis controller.
 The fresh hosted interruption/resume test remains necessary after this change.
+
+## Compatible parser upgrades and saved-response reuse
+
+Collector v1.1 recognises Chai's numbered records:
+"1. (comment id <id>, <timestamp>, <author>) <body>".
+Only the primary issue identity is checked; parent/linked keys remain ordinary
+context. Paging metadata comes from the Comments summary, not the description.
+
+When a displayed range is absent, advance from the requested offset by the
+actual returned count. This is explicitly derived continuation. Fixed totals,
+returned-count limits, distinct IDs, order and terminal count reconciliation
+remain required. It is not native Jira pagination metadata.
+
+For an existing v1 checkpoint rejected only by this parser mismatch, load the
+new pinned module in the SAME private workspace, then:
+
+    before = c.verify(STATE)
+    c.upgrade_checkpoint(
+        STATE,
+        from_commit=original_checkpoint_workflow_commit,
+        workflow_commit=exact_new_loaded_commit,
+    )
+
+The upgrade verifies retained sources and accepted parse results, writes a
+private backup, records both pins/version/hash provenance and preserves run ID,
+scope, request IDs, inventory and raw payloads. It never resets progress.
+Use verify/status to inspect an older checkpoint; new step/ingest operations
+require the explicit upgrade when the saved collector version differs.
+
+An issued retry can reuse the original rejected response from disk:
+
+    c.reuse_saved(
+        STATE,
+        source_request_id=actual_original_rejected_request_id,
+        request_id=actual_matching_outstanding_retry_id,
+    )
+
+Both IDs must come from the actual checkpoint. The operation and all arguments
+(including issue, offset and page size) must match, and the saved payload hash
+must verify. A tool-level failure cannot be relabelled as successful data.
+The original rejection remains unchanged; the retry records reused_from and the
+source timestamp. No new Jira call or old result-reference reload is performed.
+
+Inspect ingestion before continuing. If it still rejects the payload, retain
+the precise gap rather than resetting attempts or fabricating pagination.
+After a compatible upgrade, checkpoint.json's hash changes intentionally;
+the source evidence digest must remain unchanged until genuinely new data is
+collected. A different source layout can require another reviewed adapter fix.

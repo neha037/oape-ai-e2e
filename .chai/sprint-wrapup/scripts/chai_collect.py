@@ -19,7 +19,7 @@ import tempfile
 from urllib.parse import urlsplit
 import uuid
 
-VERSION = "chai-collector-v1"
+VERSION = "chai-collector-v1.1"
 SCHEMA = "sprint-wrapup-chai-collector-v1"
 KEY = r"[A-Z][A-Z0-9_]*-[1-9][0-9]*"
 ISSUE = re.compile(r"^\s*\[(" + KEY + r")\]\s*(.*)$", re.M)
@@ -173,46 +173,95 @@ def parse_details(payload, key, *, links_only=False):
 
 
 def parse_comments(payload, key, offset):
-    """Validate rendered ranges/counts; retain each full comment block without rewriting bodies."""
+    """Read Chai's comment section, not Jira keys/numbered examples in issue context.
+
+    Range-less pages advance from the requested offset by actual returned rows.
+    This is derived continuation, not invented Jira page metadata. The collector
+    also reconciles the fixed total and unique IDs across every accepted page.
+    """
     text = text_value(payload)
     clean_render(text)
-    matches = list(COMMENT_ID.finditer(text))
-    header = text[:matches[0].start()] if matches else text
-    named = re.findall(KEY, header)
-    require(not named or all(k == key for k in named), "comment response names a different issue")
+    summaries = list(COMMENT_SUMMARY.finditer(text))
+    require(len(summaries) <= 1, "ambiguous Comments summaries")
+    if summaries:
+        section_start = summaries[0].end()
+        body = text[section_start:]
+        header = text[:section_start]
+    else:
+        first_record = COMMENT_ID.search(text)
+        section_start = first_record.start() if first_record else len(text)
+        body, header = text[section_start:], text[:section_start]
+
+    page_header = summaries[0].group(0) if summaries else header
+    # Only primary response identity establishes the issue. Parent/linked keys
+    # and keys mentioned in descriptions or comment bodies are ordinary data.
+    primary = ISSUE.search(header)
+    explicit = re.search(r"^[ \t]*Comments for[ \t]+(" + KEY + r")\b", header, re.M | re.I)
+    require(not primary or primary.group(1) == key, "comment response names a different primary issue")
+    require(not explicit or explicit.group(1) == key, "comment response names a different primary issue")
+    numbered = list(re.finditer(
+        r"^[ \t]*(\d+)\.[ \t]+\([ \t]*comment[ \t]+id[ \t]+(\d+)[ \t]*,[^\n]*\)",
+        body, re.M | re.I))
+    if numbered:
+        candidates = re.findall(r"^[ \t]*\d+\.[ \t]+\([ \t]*comment\b", body, re.M | re.I)
+        require(len(candidates) == len(numbered), "unreadable numbered comment record")
+        matches, id_group = numbered, 2
+    else:
+        matches, id_group = list(COMMENT_ID.finditer(body)), 1
+
     zero = re.search(r"\b(?:Comments:\s*none|No comments(?: found)?(?: for\b.*)?|0 total)\b",
-                     header, re.I)
+                     page_header, re.I)
     if zero:
         require(offset == 0 and not matches, "empty comments contradict the requested page")
         return {"offset": 0, "total": 0, "comments": [], "next_offset": None}
-    totals = re.findall(r"\b(\d+)\s+total\b|\btotal(?: comments)?\s*:\s*(\d+)", header, re.I)
+
+    totals = [int(a or b) for a, b in re.findall(
+        r"\b(\d+)\s+total\b|\btotal(?: comments)?\s*:\s*(\d+)", page_header, re.I)]
     ranges = re.findall(r"\b(?:showing\s+(?:comments?\s+)?)?(\d+)\s*[-–—]\s*(\d+)\s+of\s+(\d+)",
-                        header, re.I)
-    require(len(ranges) == 1, "comment page needs one explicit showing start-end of total range")
-    first, last, total = map(int, ranges[0])
-    reported_totals = [int(a or b) for a, b in totals]
-    require(all(n == total for n in reported_totals), "contradictory comment totals")
-    require(first == offset + 1 and last >= first and last <= total,
-            "comment page range does not match the requested offset")
-    require(len(matches) == last - first + 1, "comment IDs do not reconcile to rendered page range")
-    require("newest first" not in header.casefold(), "comments must be oldest first")
-    require(re.search(r"oldest[\s-]*first", header, re.I), "comment page does not confirm oldest-first order")
-    # A continuation footer is not part of the last comment body.
-    footer = re.search(r"^\s*(?:Next offset|Next startAt|Next page offset)\s*:\s*(\d+)\s*$",
-                       text, re.M | re.I)
+                        page_header, re.I)
+    require(len(ranges) <= 1, "ambiguous comment page ranges")
+    if ranges:
+        first, last, total = map(int, ranges[0])
+        require(first == offset + 1 and last >= first and last <= total,
+                "comment page range does not match the requested offset")
+        require(len(matches) == last - first + 1, "comment IDs do not reconcile to rendered page range")
+    else:
+        require(totals and len(set(totals)) == 1, "range-less comment page needs a consistent reported total")
+        total, last = totals[0], offset + len(matches)
+        require(matches and last <= total, "comment rows exceed total or page has no readable records")
+        shown = re.findall(r"\bshowing\s+(?:the\s+)?(\d+)\b(?!\s*[-–—])", page_header, re.I)
+        require(all(int(n) == len(matches) for n in shown),
+                "comment IDs do not match the reported shown count")
+    require(all(n == total for n in totals), "contradictory comment totals")
+    require("newest first" not in page_header.casefold(), "comments must be oldest first")
+    require(re.search(r"oldest[\s-]*first", page_header, re.I), "comment page does not confirm oldest-first order")
+    if numbered:
+        ordinals = [int(m.group(1)) for m in matches]
+        require(ordinals in (list(range(1, len(matches) + 1)),
+                             list(range(offset + 1, offset + len(matches) + 1))),
+                "numbered comment records are not consecutive")
+
+    footer = re.search(
+        r"^[ \t]*(?:Next offset|Next startAt|Next page offset|Next comments offset)\s*:\s*(\d+)\s*$",
+        body, re.M | re.I)
     expected_next = last if last < total else None
     require(not footer or int(footer.group(1)) == expected_next,
-            "comment continuation contradicts the rendered range")
+            "comment continuation contradicts count/range")
     comments = []
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else (
-            footer.start() if footer else len(text))
-        block = text[match.start():end].rstrip()
+            footer.start() if footer else len(body))
+        block = body[match.start():end].rstrip()
         timestamps = ISO.findall(block)
         require(timestamps, "comment block is missing its creation timestamp")
-        comments.append({"id": match.group(1), "timestamps": timestamps, "rendered_block": block})
+        if numbered:
+            require(ISO.search(match.group(0)), "numbered comment header is missing its timestamp")
+        comments.append({"id": match.group(id_group), "timestamps": timestamps, "rendered_block": block})
     require(len({r["id"] for r in comments}) == len(comments), "duplicate comment IDs on page")
-    return {"offset": offset, "total": total, "comments": comments, "next_offset": expected_next}
+    parsed = {"offset": offset, "total": total, "comments": comments, "next_offset": expected_next}
+    if not ranges:
+        parsed["pagination_basis"] = "requested-offset-plus-returned-count; total and IDs reconciled across pages"
+    return parsed
 
 
 def _private_dir(path):
@@ -307,7 +356,7 @@ def _view(state, issue_keys=None):
              "collecting" if unfinished else
              "complete_with_source_limits" if counts["limited"] else "complete")
     return {"schema": SCHEMA, "version": VERSION, "run_id": state["run_id"],
-            "workflow_commit": state["workflow_commit"], "status": phase,
+            "workflow_commit": state["workflow_commit"], "checkpoint_version": state["version"], "status": phase,
             "scope": "full inventory" if selected is None else "explicit issue subset",
             "inventory_complete": state["inventory"]["complete"],
             "inventory_count": len(state["inventory"]["issues"]),
@@ -372,6 +421,7 @@ def step(directory, *, limit=4, issue_keys=None):
             "request limit must be 1..15")
     with _locked(directory) as root:
         state = _load(root)
+        require(state["version"] == VERSION, "use upgrade_checkpoint before progressing an older collector version")
         if any(r.get("failure", {}).get("kind") == "authentication"
                for r in state["requests"].values() if isinstance(r.get("failure"), dict)):
             return dict(_view(state, issue_keys), next_action="capability_gap", requests=[])
@@ -459,6 +509,10 @@ def _apply(state, task, request, parsed):
         seen = {c["id"] for page in related for c in page["comments"]}
         require(not seen.intersection(c["id"] for c in parsed["comments"]),
                 "comment page repeats a previously collected ID")
+        require(len(seen) == parsed["offset"], "comment offset does not continue the collected unique count")
+        if parsed["next_offset"] is None:
+            require(len(seen) + len(parsed["comments"]) == parsed["total"],
+                    "terminal comment count does not reconcile to the reported total")
         require(len(parsed["comments"]) <= request["args"]["limit"], "comment page exceeds requested limit")
         if parsed["next_offset"] is not None:
             _task(state, "comments", task["key"], parsed["next_offset"])
@@ -471,7 +525,7 @@ def _apply(state, task, request, parsed):
                 link_task.update(state="complete", satisfied_by=request["id"])
 
 
-def ingest(directory, request_id, payload, *, source_ref, failure=None):
+def ingest(directory, request_id, payload, *, source_ref, failure=None, reused_from=None):
     """Commit one ORIGINAL result. failure: explicit unavailable/transient/authentication error.
 
     A renderer/parser mismatch is retryable, then failed; it never becomes an
@@ -487,8 +541,18 @@ def ingest(directory, request_id, payload, *, source_ref, failure=None):
     sha = digest(data)
     with _locked(directory) as root:
         state = _load(root)
+        require(state["version"] == VERSION, "use upgrade_checkpoint before progressing an older collector version")
         require(request_id in state["requests"], "unknown request ID")
         request = state["requests"][request_id]
+        if reused_from is not None:
+            require(reused_from in state["requests"] and reused_from != request_id,
+                    "original source request must exist and differ from target")
+            original = state["requests"][reused_from]
+            require(original["state"] in ("accepted", "rejected") and not original.get("failure")
+                    and original.get("payload_sha256") == sha
+                    and original["operation"] == request["operation"] and original["args"] == request["args"]
+                    and original["source_ref"] == source_ref,
+                    "saved source response does not match this outstanding request")
         if request["state"] != "issued":
             require(request.get("payload_sha256") == sha and request.get("failure") == failure,
                     "request was already answered differently; refuse overwrite")
@@ -506,6 +570,9 @@ def ingest(directory, request_id, payload, *, source_ref, failure=None):
         state["sources"][sha] = {"path": filename, "sha256": sha, "bytes": len(data),
                                  "format": "utf-8-text" if isinstance(payload, str) else "json"}
         request.update(source_ref=source_ref, payload_sha256=sha, received_at=now(), failure=failure)
+        if reused_from is not None:
+            request.update(reused_from=reused_from,
+                           source_received_at=state["requests"][reused_from]["received_at"])
         try:
             if failure is not None:
                 require(isinstance(failure, dict) and failure.get("kind") in
@@ -563,6 +630,62 @@ def verify(directory):
                     evidence_digest=digest(packed(state["sources"])))
 
 
+def upgrade_checkpoint(directory, *, from_commit, workflow_commit):
+    """Explicit compatible parser upgrade; backup/provenance, no reset or source reads."""
+    require(all(isinstance(pin, str) and re.fullmatch(r"[a-f0-9]{40}", pin)
+                for pin in (from_commit, workflow_commit)) and from_commit != workflow_commit,
+            "upgrade requires distinct exact old and new workflow SHAs")
+    checked = verify(directory)
+    with _locked(directory) as root:
+        state = _load(root)
+        if state["workflow_commit"] == workflow_commit:
+            require(any(h["from_commit"] == from_commit and h["to_commit"] == workflow_commit
+                        for h in state.get("upgrades", [])), "unrecorded upgrade pin")
+            return dict(_view(state), upgraded=False)
+        require(state["workflow_commit"] == from_commit, "checkpoint source pin does not match upgrade")
+        require(state["version"] in ("chai-collector-v1", VERSION), "unsupported checkpoint version")
+        original = (root / "checkpoint.json").read_bytes()
+        require(digest(original) == checked["checkpoint_sha256"], "checkpoint changed during upgrade; retry")
+        backup = root / ("checkpoint-before-upgrade-" + from_commit + ".json")
+        if backup.exists():
+            require(not backup.is_symlink() and backup.read_bytes() == original, "upgrade backup already differs")
+        else:
+            _atomic(backup, original)
+        state.setdefault("upgrades", []).append({
+            "from_commit": from_commit, "to_commit": workflow_commit, "at": now(),
+            "from_version": state["version"], "to_version": VERSION,
+            "backup": backup.name, "backup_sha256": digest(original),
+            "evidence_digest": checked["evidence_digest"]})
+        state.update(workflow_commit=workflow_commit, version=VERSION)
+        _save(root, state)
+        return dict(_view(state), upgraded=True, backup_path=str(backup))
+
+
+def reuse_saved(directory, *, source_request_id, request_id):
+    """Answer an outstanding retry from its ORIGINAL on-disk response; no Jira call."""
+    with _locked(directory) as root:
+        state = _load(root)
+        require(source_request_id in state["requests"] and request_id in state["requests"],
+                "saved/current request IDs must exist")
+        source = state["requests"][source_request_id]
+        target = state["requests"][request_id]
+        require(source["state"] in ("accepted", "rejected") and not source.get("failure")
+                and source.get("payload_sha256"), "source needs an actual retained successful tool response")
+        require(source["operation"] == target["operation"] and source["args"] == target["args"],
+                "saved response scope/offset differs from outstanding retry")
+        sha = source["payload_sha256"]
+        stored = state["sources"][sha]
+        require(stored["path"] in ("payloads/" + sha + ".txt", "payloads/" + sha + ".json"),
+                "invalid saved payload path")
+        path = root / stored["path"]
+        require(not path.is_symlink(), "saved payload must not be a symlink")
+        data = path.read_bytes()
+        require(digest(data) == sha and len(data) == stored["bytes"], "saved payload hash/length mismatch")
+        payload = data.decode("utf-8") if stored["format"] == "utf-8-text" else json.loads(data)
+        ref = source["source_ref"]
+    return ingest(directory, request_id, payload, source_ref=ref, reused_from=source_request_id)
+
+
 def export_analysis(directory, *, batch_size=15):
     """Export source packs and an analysis seed. Fetching does not mark any issue Reviewed."""
     require(isinstance(batch_size, int) and not isinstance(batch_size, bool) and batch_size > 0,
@@ -594,7 +717,7 @@ def export_analysis(directory, *, batch_size=15):
                                  "remaining_reads": ["analyse retained context; finish missing sources and verify linked events"],
                                  "source_gaps": [], "next_phase": "context"} for r in rows]}
         seed = {"schema": "sprint-wrapup-checkpoint-v1", "manifest": manifest,
-                "workflow": {"rulesVersion": "pilot-v3.8", "commit": state["workflow_commit"]},
+                "workflow": {"rulesVersion": "pilot-v3.8.1", "commit": state["workflow_commit"]},
                 "ledger": {"sprint": {"start": selected["startDate"], "actual_close": selected["completeDate"]},
                            "collection_complete": False, "outcomes": []},
                 "source_checkpoint": None, "provenance": [{"collector_run": state["run_id"]}],

@@ -1,6 +1,6 @@
 # Manual sprint wrap-up preview
 
-Rules version: pilot-v3.8.
+Rules version: pilot-v3.8.1.
 
 Finish accessible review and validate the exact draft before returning the five retrospective sections. Preserve material source limits. Reply in the current authorised private conversation.
 

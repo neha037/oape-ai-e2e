@@ -1,6 +1,6 @@
 # Hosted Chai collection pilot
 
-Rules: pilot-v3.8. Collector: chai-collector-v1.
+Rules: pilot-v3.8.1. Collector: chai-collector-v1.1.
 This entrypoint collects sources and tests checkpoint recovery; it does not
 generate a retrospective, select the latest sprint, or invoke the REST collector.
 
@@ -43,6 +43,14 @@ directory outside any repository; save the actual path and run ID in this thread
 7. Return a compact receipt of inventory proof, offsets/IDs resumed, hash checks,
    focused/global task counts and real source/parser gaps. Preserve raw records
    privately. No body text or customer identifiers in the receipt.
+
+## Resume after a parser fix
+
+For an older compatible collector checkpoint, follow the explicit upgrade and
+saved-response reuse section of ../CHAI_COLLECTOR.md. Verify disk first, preserve
+a backup and both pins, and reuse a rejected response only for a matching
+outstanding retry. Do not call start with changed pins or refetch accepted data.
+A retry accepted from disk is a reused source, not a new Jira read.
 
 ## Selection and completion boundaries
 

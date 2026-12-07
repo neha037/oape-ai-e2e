@@ -1,6 +1,6 @@
 # Sprint wrap-up preview template
 
-Rules version: pilot-v3.8.
+Rules version: pilot-v3.8.1.
 
 Use with the [analysis rules](analysis-rules.md) and [config.json](config.json). Replace or omit all double-brace placeholders as instructed. The default output is a short summary, five retrospective sections containing the actual outcomes, and a short coverage note. Omit the project roundup/index unless explicitly requested. Include the detailed private appendix only when explicitly requested. Reply only in the existing authorised private conversation or private artifact.
 
@@ -81,7 +81,7 @@ An empty section describes the collected evidence, not everything the team did o
 Render this only when explicitly requested. It is omitted from the normal report. The Private heading does not apply access controls; the host conversation/artifact determines visibility. Evaluate the checks regardless. Use compact project lines instead of wide Slack tables, preserve exact timestamps here or in an actual retrievable ledger, and keep full issue-key lists/raw results out of the main preview.
 
 ```text
-*Private coverage appendix — pilot-v3.8*
+*Private coverage appendix — pilot-v3.8.1*
 Board: {{BOARD_LABEL_AND_ID}} | Sprint: {{SPRINT_ID}}
 Evidence selected: {{ORIGINAL_SELECTED_AT_UTC}} | Collected: {{ACTUAL_COLLECTION_TIME_OR_RANGE}}
 Output generated/reformatted: {{CURRENT_RENDER_TIME_UTC}}
@@ -123,7 +123,7 @@ Acceptance:
 • Presentation and boundary: {{PASS_PARTIAL_OR_FAIL_AND_REASON}}.
 
 Historical delivery totals: excluded.
-Loaded: {{REPOSITORY_AND_EXACT_COMMIT}} | pilot-v3.8.
+Loaded: {{REPOSITORY_AND_EXACT_COMMIT}} | pilot-v3.8.1.
 Private inputs/storage: {{ACTUAL_RUN_ONLY_OR_VERIFIED_CONFIGURATION_AND_STORAGE_STATUS}}.
 ```
 

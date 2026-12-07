@@ -1,4 +1,4 @@
-"""Pure checkpoint mapping for pilot-v3.8; no I/O, network or publication.
+"""Pure checkpoint mapping for pilot-v3.8.1; no I/O, network or publication.
 
 prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
                checkpoint_ref, workflow_commit):
@@ -33,7 +33,7 @@ from datetime import datetime
 import re
 from urllib.parse import urlsplit
 
-VERSION = "pilot-v3.8"
+VERSION = "pilot-v3.8.1"
 SCHEMA = "sprint-wrapup-checkpoint-v1"
 DIAGNOSTIC_SCHEMA = "oape-standalone-sprint-diagnostic-checkpoint-v1"
 STATES = ("Reviewed to scope", "Limited by unavailable evidence", "Pending", "Not started")
