@@ -7,8 +7,10 @@ prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
     issues: [{key, project, id?: null or source numeric ID}]
     receipts: [{jql, keys: actual returned keys, success: true,
                 source_ref?: opened artifact/result reference, response_text?: actual reply}]
-  Receipts must preserve the base sprint predicate, ASC key order and ALL-seen
-  key exclusions, ending in an evidenced successful empty query. Project records
+  Receipts preserve base sprint scope and ASC order. Default key-exclusions ends
+  in an evidenced empty query. pagination=native-cursor instead validates token
+  continuity and explicit is_last, with next_page_token_in/out on each receipt.
+  Project records
   from the attachment in Python; do not invent missing fields or receipts.
   checkpoint is the diagnostic checkpoint-v1 or this module's canonical export.
   A diagnostic workflow pin may differ: preserve its provenance and use the
@@ -102,7 +104,7 @@ def _resume_inventory(inventory):
     sprint = _resume_number(inventory.get("sprint_id"))
     rows, receipts = inventory.get("issues"), inventory.get("receipts")
     _resume_require(isinstance(rows, list) and isinstance(receipts, list) and receipts,
-                    "inventory needs issues and original exclusion receipts")
+                    "inventory needs issues and original pagination receipts")
     by_key = {}
     for source in rows:
         _resume_require(isinstance(source, dict), "inventory issue must be an object")
@@ -117,9 +119,11 @@ def _resume_inventory(inventory):
         if row.get("id") is not None:
             _resume_number(row["id"])
         by_key[key] = row
-    seen, terminal = set(), False
+    pagination = inventory.get("pagination", "key-exclusions")
+    _resume_require(pagination in ("key-exclusions", "native-cursor"), "unknown inventory pagination method")
+    seen, terminal, expected_token, used_tokens = set(), False, None, set()
     for receipt in receipts:
-        _resume_require(not terminal, "inventory has receipts after its terminal empty query")
+        _resume_require(not terminal, "inventory has receipts after its terminal page/query")
         _resume_require(isinstance(receipt, dict) and receipt.get("success") is True,
                         "inventory receipt must record an actual successful read")
         query, keys = receipt.get("jql"), receipt.get("keys")
@@ -127,12 +131,26 @@ def _resume_inventory(inventory):
         _resume_require(match is not None and int(match.group("plain") or match.group("wrapped")) == sprint,
                         "receipt changed the sprint scope/order or added an unsupported filter")
         raw_excluded = match.group("excluded")
-        exclusions = [] if raw_excluded is None else [
-            part.strip().strip("\"'") for part in raw_excluded.split(",")
-        ]
-        _resume_require(all(KEY.fullmatch(k) for k in exclusions)
-                        and len(exclusions) == len(set(exclusions))
-                        and set(exclusions) == seen, "receipt must exclude every previously seen key exactly")
+        if pagination == "key-exclusions":
+            exclusions = [] if raw_excluded is None else [
+                part.strip().strip("\"'") for part in raw_excluded.split(",")
+            ]
+            _resume_require(all(KEY.fullmatch(k) for k in exclusions)
+                            and len(exclusions) == len(set(exclusions))
+                            and set(exclusions) == seen, "receipt must exclude every previously seen key exactly")
+        else:
+            _resume_require(raw_excluded is None, "native cursor query must retain its base scope")
+            _resume_require(receipt.get("next_page_token_in") == expected_token,
+                            "native cursor input does not continue the preceding page")
+            last, next_token = receipt.get("is_last"), receipt.get("next_page_token_out")
+            _resume_require(isinstance(last, bool), "native cursor receipt needs terminal is_last")
+            if expected_token is not None:
+                used_tokens.add(expected_token)
+            if not last:
+                _resume_require(keys and isinstance(next_token, str) and next_token
+                                and next_token not in used_tokens,
+                                "native cursor must advance with rows until a terminal page")
+            expected_token = next_token
         _resume_require(isinstance(keys, list) and all(isinstance(k, str) and KEY.fullmatch(k) for k in keys),
                         "receipt keys must be the actual returned key list")
         _resume_require(len(keys) == len(set(keys)) and not seen.intersection(keys),
@@ -141,9 +159,9 @@ def _resume_inventory(inventory):
         _resume_require(_resume_text(receipt.get("source_ref")) or _resume_text(receipt.get("response_text")),
                         "receipt needs its retained source reference or actual response text")
         seen.update(keys)
-        terminal = not keys
+        terminal = receipt["is_last"] if pagination == "native-cursor" else not keys
     _resume_require(terminal and seen == set(by_key),
-                    "inventory needs a final empty exclusion query and all rows must reconcile")
+                    "inventory needs terminal pagination proof and all rows must reconcile")
     return site, board, sprint, list(by_key.values())
 
 

@@ -6,6 +6,10 @@ A private, read-only sprint wrap-up with five retrospective sections, project/to
 
 Repository entrypoint: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilot.md`. Load the four core workflow files and three helpers at one exact reviewed commit. Private inputs and evidence never belong in Git.
 
+## Standalone Jira collector
+
+The local collector owns authenticated Jira reads, native pagination, bounded retries and private SQLite progress outside Chai. It exports evidence packs for analysis; it does not invoke Chai or fetch linked PR/CI/Slack contents yet. See [COLLECTOR.md](COLLECTOR.md) for authentication, local smoke tests, resume behavior and output scope.
+
 ## Two explicit selection modes
 
 - `latest-closed` (default): requires actual authenticated closed-sprint pages, terminal proof, origin-board metadata and ranking by actual completion. Missing native page capability stays a precise integration gap.
@@ -24,7 +28,7 @@ The inventory projection contains:
 - `issues`: unique `key` and matching `project`; numeric `id` may be absent or null.
 - `receipts`: `jql`, actual returned `keys`, boolean `success`, and `source_ref` and/or `response_text`.
 
-The importer validates base sprint scope, ASC ordering, cumulative all-seen key exclusions, no repeated rows and a successful evidenced terminal empty query. It reconciles every inventory row and rejects checkpoint identities/reviews outside that inventory. Existing completed/source-limited reviews are retained; newly discovered inventory rows become Not started. Counts are derived from records, never forced to an expected total.
+The importer validates base sprint scope, ASC ordering, unique returned rows and either cumulative all-seen key exclusions through an evidenced empty query, or native cursor continuity through an explicit terminal page. Native collector inventories set pagination=native-cursor; older inventories default to key-exclusions. It reconciles every inventory row and rejects checkpoint identities/reviews outside that inventory. Existing completed/source-limited reviews are retained; newly discovered inventory rows become Not started. Counts are derived from records, never forced to an expected total.
 
 Example call in the approved analysis runtime after loading all helpers:
 

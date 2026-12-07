@@ -8,3 +8,5 @@ runs/
 artifacts/
 reports/
 /runtime.local.json
+*.sqlite3
+*.sqlite3-*

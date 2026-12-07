@@ -365,5 +365,49 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(restored["mapping_receipt"]["counts"]["Not started"], 3)
 
 
+class NativeInventoryTests(unittest.TestCase):
+    def native(self):
+        inv = inventory()
+        keys = [r["key"] for r in inv["issues"]]
+        inv["pagination"] = "native-cursor"
+        inv["receipts"] = [
+            {"jql": "sprint = 1 ORDER BY key ASC", "keys": keys[:2], "success": True,
+             "next_page_token_in": None, "next_page_token_out": "opaque-next", "is_last": False,
+             "source_ref": "bundle.json#/inventory_pages/0"},
+            {"jql": "sprint = 1 ORDER BY key ASC", "keys": keys[2:], "success": True,
+             "next_page_token_in": "opaque-next", "next_page_token_out": None, "is_last": True,
+             "source_ref": "bundle.json#/inventory_pages/1"},
+        ]
+        return inv
+
+    def test_native_final_nonempty_page_is_sufficient_terminal_proof(self):
+        result = prepare(inv=self.native())
+        self.assertEqual(result["status"], "mapped", result)
+        self.assertEqual(result["mapping_receipt"]["new_not_started"], 1)
+
+    def test_native_cursors_must_continue_and_advance(self):
+        for changes in (
+            {"next_page_token_in": "wrong"},
+            {"is_last": False, "next_page_token_out": "opaque-next"},
+            {"is_last": None},
+        ):
+            inv = self.native()
+            inv["receipts"][1].update(changes)
+            self.assertEqual(prepare(inv=inv)["status"], "invalid")
+
+    def test_native_receipts_after_terminal_and_unknown_methods_are_rejected(self):
+        inv = self.native()
+        inv["receipts"].append(deepcopy(inv["receipts"][-1]))
+        self.assertEqual(prepare(inv=inv)["status"], "invalid")
+        inv = self.native()
+        inv["pagination"] = "unknown"
+        self.assertEqual(prepare(inv=inv)["status"], "invalid")
+
+    def test_native_cursors_cannot_be_mixed_with_key_exclusion_scope(self):
+        inv = self.native()
+        inv["receipts"][1]["jql"] = 'sprint = 1 AND key NOT IN ("ALPHA-1", "BETA-2") ORDER BY key ASC'
+        self.assertEqual(prepare(inv=inv)["status"], "invalid")
+
+
 if __name__ == "__main__":
     unittest.main()
