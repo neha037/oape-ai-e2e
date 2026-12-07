@@ -1,8 +1,8 @@
 # Manual sprint wrap-up preview
 
-Rules version: pilot-v3.3.
+Rules version: pilot-v3.4.
 
-Generate a readable five-section preview from verified dated evidence with a short coverage note. Include the detailed private coverage appendix only when explicitly requested. Use the bounded review scope and finite stopping rules; retain provisional sprint selection and exclude status-at-closure delivery totals.
+Generate a readable project roundup and five-section retrospective preview from verified dated evidence with a short coverage note. Include the detailed private coverage appendix only when explicitly requested. Use the bounded review scope and finite stopping rules; retain provisional sprint selection and exclude status-at-closure delivery totals.
 
 ## Load the pinned files
 
@@ -41,28 +41,29 @@ Missing/conflicting required window metadata needs a diagnostic. Do not substitu
 ## Collect and assess in bounded batches for analysis runs
 
 1. Query the selected sprint across projects, including unfinished work. Use native paging or validated all-seen ID/key exclusions with the unchanged base predicate. Never use a key-range cutoff as proof of cross-project completeness. Retain page receipts, deduplicate and reconcile prior counts. A successful empty query is valid; an unavailable issue query with no usable response is a missing minimum.
-2. Recover prior raw records, evidence references and ledger entries when verifiable. Reassess them under pilot-v3.3. Do not automatically turn old detailed/partial labels into new completion states or use an earlier report as independent evidence.
+2. Recover prior raw records, evidence references and ledger entries when verifiable. Reassess them under pilot-v3.4. Do not automatically turn old detailed/partial labels into new completion states or use an earlier report as independent evidence.
 3. Use reviewBatchSize (15) from config.json. Prioritise projects without assessment, then remaining accessible work. Continue between batches without asking for approval.
-4. Apply the rules' bounded scope: inspect issue context and supported comment pages, screen direct PR/MR metadata, and check the dated linked events/runs needed for candidate findings. Do not require unrelated timelines, all CI attempts or artifacts. Do not silently skip an accessible required page.
-5. Give each retrieved issue one state: Reviewed to scope, Limited by unavailable evidence, Pending, or Not started. Record actual reads, source gaps and next required work. Limited means the other accessible required work is finished; do not endlessly requeue inaccessible sources.
-6. Validate each finding independently of its issue's progress. Retain exact eligible timestamps, direct links for every grouped event, source qualifications and new/reused provenance. An issue can finish without yielding a finding. Missing claim evidence requires omission or narrower wording.
-7. Search the discussion source with supported filters. A thread timestamp is discovery only; a finding needs its message time and citation. Unknown indexing/freshness or unavailable live reads remain explicit source gaps.
-8. Stop when all retrieved issues are Reviewed or Limited, or a real execution/tool limit prevents more work. If stopping early, name that limit and preserve remaining accessible work privately. Do not continually expand review to optional history.
+4. Discover outcomes from issue/remote/development/comment links regardless of comment date. Screen enhancement/design proposals as milestones. When a likely milestone lacks links, use supported exact-key repository search within established source repositories or one relevant parent lookup; record unavailable discovery explicitly. Verify primary event times, relationships and proposal/implementation/release distinctions. Do not assume these discovery operations are exposed.
+5. Apply the rules' bounded scope: inspect issue context and supported comment pages, screen direct PR/MR metadata, and check the dated linked events/runs needed for candidate findings. Do not require unrelated timelines, all CI attempts or artifacts. Do not silently skip an accessible required page.
+6. Give each retrieved issue one state: Reviewed to scope, Limited by unavailable evidence, Pending, or Not started. Record actual reads, source gaps and next required work. Limited means the other accessible required work is finished; do not endlessly requeue inaccessible sources.
+7. Validate each finding independently of its issue's progress. Retain exact eligible timestamps, direct links for every grouped event, source qualifications and new/reused provenance. An issue can finish without yielding a finding. Missing claim evidence requires omission or narrower wording.
+8. Search the discussion source with supported filters. A thread timestamp is discovery only; a finding needs its message time and citation. Unknown indexing/freshness or unavailable live reads remain explicit source gaps.
+9. Stop when all retrieved issues are Reviewed or Limited, or a real execution/tool limit prevents more work. If stopping early, name that limit and preserve remaining accessible work privately. Do not continually expand review to optional history.
 
 ## Process, classify and render
 
 Use the available Python analysis runtime for lossless deduplication, timestamp checks and ledger/count reconciliation when raw records are available. Do not reconstruct authoritative pages from memory or assume the sandbox has network access. Omit exact counts that cannot be reproduced.
 
-Reconcile the four exclusive states per project and globally against the retrieved records. Re-evaluate carried-forward findings under the new rules. Keep report findings within the configured ceilings (three per non-action section); do not fill quotas.
+Reconcile the four exclusive states per project and globally against the retrieved records. Re-evaluate carried-forward findings under the new rules. Build the private outcome inventory and account for every retrieved project before choosing highlights. Every verified substantive eligible outcome needs a project update, deduplicated cross-reference or evidence-based exclusion. Keep the three-finding ceilings only for retrospective highlights, not the project roundup; do not fill quotas or silently omit milestones.
 
 A lesson needs a documented discovery, decision or conclusion. A passing lab exercise or linked guide alone is an outcome, not a lesson. Preserve event order in action/setback narratives. Distinguish a reported cause from an independently verified cause and a recorded action from a suggestion.
 
-Use the Slack-friendly template: a readable date range, short summary, all five exact headings, bold topic-led bullets and compact direct clickable citations. Remove bracketed IDs/fact labels from the main report while preserving plain-language attribution and uncertainty. Show dates/times only when useful to understand the finding. Separate recorded follow-ups from suggestions; do not invent owners or dates. Include the short About this preview note and keep material gaps beside affected claims. Keep exact times, review states, provenance, counts and acceptance checks in the audit record; show the detailed appendix only when requested.
+Use the Slack-friendly template: a readable date range, short summary, a Project roundup covering each retrieved Jira project, all five exact retrospective headings, bold topic-led bullets and compact direct clickable citations. Remove bracketed IDs/fact labels from the main report while preserving plain-language attribution and uncertainty. Show dates/times only when useful to understand the finding. Separate recorded follow-ups from suggestions; do not invent owners or dates. Include the short About this preview note and keep material gaps beside affected claims. Keep exact times, review states, provenance, counts and acceptance checks in the audit record; show the detailed appendix only when requested.
 
 Do not infer historical status from current fields, historical CI state from current badges, or shipment from a merge. Omit Done/Open/newly-completed/carryover/velocity/story-point delivery totals. Use the template's empty states wherever evidence is absent.
 
 ## Verify and return
 
-Apply the five acceptance checks in the analysis rules. Correct unsupported claims and missing citations before replying. Report Partial coverage honestly; do not claim all-sprint completeness from a partial inventory or complete review while accessible required work remains.
+Apply the six acceptance checks in the analysis rules. Correct unsupported claims and missing citations before replying. Report Partial coverage honestly; do not claim all-sprint completeness from a partial inventory or complete review while accessible required work remains.
 
 Return the readable PREVIEW with its short coverage note when the minimum is established. Render the detailed private appendix only when explicitly requested. Missing optional reads should not produce another capability inventory. A genuinely missing minimum uses only the template's concise diagnostic. Keep the loaded commit/version and actual private-input/storage status in the audit record or requested appendix; do not clutter the main report or claim storage that does not exist.

@@ -2,7 +2,7 @@
 
 Prepare a manual, five-section retrospective preview from verified dated evidence. The pilot uses accessible Jira issues and comments, linked PR/CI records, and relevant discussions. It discloses incomplete sources and omits status-at-closure delivery totals.
 
-Source repository: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Entrypoint: [prompts/sprint-wrap-up-pilot.md](prompts/sprint-wrap-up-pilot.md). Rules version: pilot-v3.3.
+Source repository: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Entrypoint: [prompts/sprint-wrap-up-pilot.md](prompts/sprint-wrap-up-pilot.md). Rules version: pilot-v3.4.
 
 Repository entrypoint for Chai: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilot.md`.
 
@@ -10,7 +10,7 @@ Repository entrypoint for Chai: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilo
 
 Chai gathers evidence through its existing integrations, preserves result references, uses its available Python analysis runtime for record checks and calculations, and writes a preview in the existing authorised private conversation.
 
-The preview keeps all five retrospective sections with up to three findings per non-action section and explicit empty states. The default Slack-friendly report uses bold topic-led bullets, compact clickable sources and a short coverage note. Detailed coverage, review provenance and acceptance checks are shown in a private appendix only when requested. Missing board-column configuration, issue changelogs or Slack coverage does not prevent supported findings.
+The preview starts with a Project roundup covering every retrieved Jira project and its substantive verified outcomes, then keeps all five retrospective sections with up to three highlights per non-action section and explicit empty states. The default Slack-friendly report uses bold topic-led bullets, compact clickable sources and a short coverage note. Detailed coverage, review provenance and acceptance checks are shown in a private appendix only when requested. Missing board-column configuration, issue changelogs or Slack coverage does not prevent supported findings.
 
 The repository supplies instructions, a [report template](report-template.md), [analysis rules](analysis-rules.md) and generic [configuration](config.json). It does not contain an automated collector or a required Python helper script. The live pilot must still be exercised and reviewed.
 
@@ -49,7 +49,7 @@ Return the report as an ordinary reply in that same private conversation, or as 
 
 Register or explicitly load the entrypoint and all referenced files from the same pinned commit. Supply the real runtime inputs separately. A suitable request is:
 
-> Load the pinned pilot-v3.3 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
+> Load the pinned pilot-v3.4 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
 
 The minimum for a new analysis includes the private runtime inputs, a usable closed candidate/window and a successful issue query, even when that query returns no visible records or only a partial listing. Follow supported inventory pagination and the bounded evidence scope below. Explain unfinished collection and do not claim the whole sprint was analysed.
 
@@ -65,17 +65,25 @@ Reuse verifiable source references and re-evaluate prior findings. On a new anal
 
 The main report contains short topic-led findings with direct clickable citations and plain-language uncertainty. Keep stable IDs/classifications, new/reused provenance, review states, exact timestamps and acceptance checks in the audit record and any requested private appendix, with full issue lists in the private ledger. A passing lab exercise alone does not establish a lesson.
 
+## Coverage beyond selected highlights
+
+Build an outcome inventory before selecting retro highlights. Proposal/design merges and approvals are milestones even when their issues have no comments or the proposal was opened before the sprint. Use older comment URLs for discovery and the linked primary event time for eligibility. A provisional proposal merge does not establish implementation or final design approval.
+
+When likely milestone links are missing, attempt supported exact-key search in established source repositories or one relevant parent lookup. If that capability is unavailable, record the gap instead of claiming no work occurred. No additional integration or unrestricted repository search is assumed.
+
+Each retrieved project gets a roundup entry with supported outcomes, a deduplicated cross-reference, or an honest no-evidence/pending/source-gap statement. Account for every substantive verified eligible milestone; the three-finding cap applies only to retro highlights. Review completion and report representation are separate acceptance checks.
+
 ## Restyle an existing preview
 
 An explicit format-only request keeps the original selected sprint and exact window. Reuse verifiable evidence references and actual source URLs; do not select another sprint or repeat full collection to change the layout. Targeted source checks may restore missing citations. Disclose that the evidence was not refreshed, retain its original selection/collection times and never upgrade review states based on appearance.
 
-The main report has a readable date range, a two-sentence summary, all five original headings and up to three short findings per non-action section. Bold topic titles and compact source links replace bracketed IDs and repeated fact labels. Keep important caveats beside their findings and use readable dates only where useful. Recorded follow-ups and suggestions stay distinct.
+The main report has a readable date range, a two-sentence summary, a project roundup, all five original retrospective headings and up to three short highlights per non-action section. The roundup is not truncated to three outcomes. Bold topic titles and compact source links replace bracketed IDs and repeated fact labels. Keep important caveats beside their findings and use readable dates only where useful. Recorded follow-ups and suggestions stay distinct.
 
 includeCoverageAppendixByDefault is false: the detailed appendix is on request. That changes display only, not evidence checks or required disclosure. Do not promise that an appendix or ledger was saved unless supported storage actually exists.
 
 ## Pilot acceptance
 
-Evaluate workflow/window, inventory, review scope, evidence/classification, and presentation/boundary for every run. Show the full checklist only in a requested private appendix; disclose material gaps in the main report regardless. Inventory or unfinished assessment can be Partial while supported findings remain useful. Source limitations stay visible, and an accurately qualified provisional sprint is allowed. These checks do not establish production scheduling or publication readiness.
+Evaluate workflow/window, inventory, review scope, evidence/classification, outcome/project coverage, and presentation/boundary for every run. Show the full checklist only in a requested private appendix; disclose material gaps in the main report regardless. Inventory or unfinished assessment can be Partial while supported findings remain useful. Source limitations stay visible, and an accurately qualified provisional sprint is allowed. These checks do not establish production scheduling or publication readiness.
 
 ## Review cases
 
@@ -93,6 +101,13 @@ Evaluate workflow/window, inventory, review scope, evidence/classification, and 
 - All required checks are complete but unrelated CI history is unread: Reviewed to scope is valid; do not claim exhaustive CI coverage.
 - An old partial label has no recoverable references: reassess it; do not upgrade from the label alone.
 - An issue is Pending but has a verified merge event: that event may support a scoped finding without upgrading the issue.
+- A proposal link was posted before the sprint but merged inside it: discover it from the older comment and verify the primary merge event.
+- A proposal has no comment/direct link: attempt supported exact-key search in an established repository; an unavailable search is a gap, not proof of no outcome.
+- A provisional proposal merged: report the merge without claiming final approval, implementation or shipment.
+- More than three substantive outcomes or projects exist: preserve them in the project roundup and cap only the retrospective highlights.
+- A project has no eligible verified outcome: state the reviewed scope or source gap instead of inventing progress.
+- One outcome spans projects: describe it once and retain cross-project references.
+- Every issue was reviewed but a verified major milestone was omitted: fail the separate outcome/project coverage check and correct the roundup.
 - A finding groups several merges: link each merge directly and retain its exact date/time in the evidence record.
 - A report hides all source links in an appendix: restore compact clickable citations beside the findings.
 - A format-only request arrives after the sprint: preserve the original window and disclose evidence age; do not call it a fresh analysis.

@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "pilot-v3.3",
+  "rulesVersion": "pilot-v3.4",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,
@@ -37,9 +37,11 @@
     "paging": "Use native continuation or validated all-seen ID/key exclusions; a key-range cutoff is not proof of cross-project completeness.",
     "reviewScope": "Inspect issue context and supported comment pages, screen direct PR/MR metadata, and verify evidence needed for candidate findings. Exhaustive CI attempts, artifacts and unrelated timelines are outside the default scope. See analysis-rules.md for completion and source-limit rules.",
     "reviewStates": "Use one mutually exclusive state per retrieved issue. Separate unavailable required evidence from unfinished accessible work. Reassess prior detailed/partial labels from saved source references; do not relabel them automatically.",
-    "reportStyle": "Use a short title/date range, a two-sentence summary and five exact headings with short topic-led bullets and clickable citations. Omit finding IDs and Recorded fact labels from the main report. Explain reported claims and uncertainty in plain language. Keep material selection, source and review gaps visible.",
+    "reportStyle": "Show a project roundup accounting for every retrieved Jira project and its substantive verified outcomes, followed by the five exact retrospective headings. maxFindingsPerSection limits retrospective highlights only; it must not silently truncate the project roundup or omit eligible enhancement/design milestones.",
     "appendix": "Evaluate all acceptance checks and retain evidence references where supported. Render the detailed private coverage appendix only when explicitly requested; this does not make retention durable or permit hiding material limitations.",
-    "formatOnly": "An explicit format-only request restyles the existing selected sprint/window using verifiable retained evidence. It does not resolve a new sprint or claim a fresh analysis. Targeted reads to recover missing citations are allowed; disclose any remaining evidence gaps."
+    "formatOnly": "An explicit format-only request restyles the existing selected sprint/window using verifiable retained evidence. It does not resolve a new sprint or claim a fresh analysis. Targeted reads to recover missing citations are allowed; disclose any remaining evidence gaps.",
+    "discovery": "Use issue context, supported remote/development links and comment links regardless of comment date as discovery leads. Verify the linked event date separately. For missing links use supported exact-key repository search in established repositories; disclose unavailable discovery instead of claiming no outcome.",
+    "coverage": "Keep issue review, outcome discovery and report representation separate. Every substantive eligible outcome has a rendered project update, a deduplicated cross-reference or an explicit evidence-based exclusion. Account for every retrieved project without inventing achievements."
   },
   "maxRecordedActions": 3,
   "reviewBatchSize": 15,
@@ -50,5 +52,8 @@
     "Not started"
   ],
   "reportStyle": "slack-friendly",
-  "includeCoverageAppendixByDefault": false
+  "includeCoverageAppendixByDefault": false,
+  "includeProjectRoundup": true,
+  "requireProjectCoverage": true,
+  "requireOutcomeDisposition": true
 }
