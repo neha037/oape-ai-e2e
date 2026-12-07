@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "pilot-v3.2",
+  "rulesVersion": "pilot-v3.3",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,
@@ -29,7 +29,7 @@
   },
   "_notes": {
     "runtimeInputs": "Provide real values privately in the current request or approved private task instructions. An ignored local file is not available to a remote bot.",
-    "sprintSelection": "Resolve afresh on every invocation. If listing completeness or ranking metadata cannot be established, label the selected returned closed candidate provisional.",
+    "sprintSelection": "Resolve afresh on every new analysis invocation. A format-only continuation preserves its existing sprint/window. If listing completeness or ranking metadata cannot be established, label the selected returned closed candidate provisional.",
     "preview": "Return the proposed report only in the existing authorised private conversation. Do not create a channel report, new report thread, or schedule.",
     "counts": "A retrieved-record count is not a sprint or delivery total. Omit all status-at-closure delivery totals in this version.",
     "evidence": "Use timestamped evidence within the selected sprint window. Current issue status and current CI badges are not historical proof.",
@@ -37,7 +37,9 @@
     "paging": "Use native continuation or validated all-seen ID/key exclusions; a key-range cutoff is not proof of cross-project completeness.",
     "reviewScope": "Inspect issue context and supported comment pages, screen direct PR/MR metadata, and verify evidence needed for candidate findings. Exhaustive CI attempts, artifacts and unrelated timelines are outside the default scope. See analysis-rules.md for completion and source-limit rules.",
     "reviewStates": "Use one mutually exclusive state per retrieved issue. Separate unavailable required evidence from unfinished accessible work. Reassess prior detailed/partial labels from saved source references; do not relabel them automatically.",
-    "reportStyle": "Keep the five-section team-facing preview concise. Put review provenance, per-project counts, source gaps and acceptance checks in a private coverage appendix. Keep the full issue ledger in authorised run storage."
+    "reportStyle": "Use a short title/date range, a two-sentence summary and five exact headings with short topic-led bullets and clickable citations. Omit finding IDs and Recorded fact labels from the main report. Explain reported claims and uncertainty in plain language. Keep material selection, source and review gaps visible.",
+    "appendix": "Evaluate all acceptance checks and retain evidence references where supported. Render the detailed private coverage appendix only when explicitly requested; this does not make retention durable or permit hiding material limitations.",
+    "formatOnly": "An explicit format-only request restyles the existing selected sprint/window using verifiable retained evidence. It does not resolve a new sprint or claim a fresh analysis. Targeted reads to recover missing citations are allowed; disclose any remaining evidence gaps."
   },
   "maxRecordedActions": 3,
   "reviewBatchSize": 15,
@@ -47,5 +49,6 @@
     "Pending",
     "Not started"
   ],
-  "reportStyle": "concise-with-private-appendix"
+  "reportStyle": "slack-friendly",
+  "includeCoverageAppendixByDefault": false
 }

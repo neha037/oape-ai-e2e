@@ -2,7 +2,7 @@
 
 Prepare a manual, five-section retrospective preview from verified dated evidence. The pilot uses accessible Jira issues and comments, linked PR/CI records, and relevant discussions. It discloses incomplete sources and omits status-at-closure delivery totals.
 
-Source repository: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Entrypoint: [prompts/sprint-wrap-up-pilot.md](prompts/sprint-wrap-up-pilot.md). Rules version: pilot-v3.2.
+Source repository: [openshift-eng/oape-ai-e2e](https://github.com/openshift-eng/oape-ai-e2e). Entrypoint: [prompts/sprint-wrap-up-pilot.md](prompts/sprint-wrap-up-pilot.md). Rules version: pilot-v3.3.
 
 Repository entrypoint for Chai: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilot.md`.
 
@@ -10,7 +10,7 @@ Repository entrypoint for Chai: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilo
 
 Chai gathers evidence through its existing integrations, preserves result references, uses its available Python analysis runtime for record checks and calculations, and writes a preview in the existing authorised private conversation.
 
-The preview keeps all five retrospective sections with up to three findings per non-action section and explicit empty states. A private appendix holds coverage, review provenance and acceptance checks. Missing board-column configuration, issue changelogs or Slack coverage does not prevent supported findings.
+The preview keeps all five retrospective sections with up to three findings per non-action section and explicit empty states. The default Slack-friendly report uses bold topic-led bullets, compact clickable sources and a short coverage note. Detailed coverage, review provenance and acceptance checks are shown in a private appendix only when requested. Missing board-column configuration, issue changelogs or Slack coverage does not prevent supported findings.
 
 The repository supplies instructions, a [report template](report-template.md), [analysis rules](analysis-rules.md) and generic [configuration](config.json). It does not contain an automated collector or a required Python helper script. The live pilot must still be exercised and reviewed.
 
@@ -31,7 +31,7 @@ Keep real runtime inputs and generated evidence out of Git. This repository cont
 
 ## Sprint selection and its limitations
 
-On every invocation, attempt to identify the configured board's latest closed sprint from a fresh listing. Prefer candidates whose originating board is verified to match; exclude known foreign-origin sprints. Rank eligible returned candidates by actual completion time, not name, numeric ID or page position.
+On every new analysis invocation, attempt to identify the configured board's latest closed sprint from a fresh listing. Prefer candidates whose originating board is verified to match; exclude known foreign-origin sprints. Rank eligible returned candidates by actual completion time, not name, numeric ID or page position.
 
 Call the selection verified only when all relevant listing pages and ownership/ranking metadata are accounted for, or an authoritative native helper demonstrably guarantees that completeness. An untruncated displayed list alone does not prove upstream completeness.
 
@@ -49,9 +49,9 @@ Return the report as an ordinary reply in that same private conversation, or as 
 
 Register or explicitly load the entrypoint and all referenced files from the same pinned commit. Supply the real runtime inputs separately. A suitable request is:
 
-> Load the pinned pilot-v3.2 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
+> Load the pinned pilot-v3.3 workflow and private runtime inputs. Resolve the most recent usable returned closed-sprint candidate, label selection provisional unless completeness is established, and generate the five-section preview here. Include source limitations and no status-at-closure totals.
 
-The minimum includes the private runtime inputs, a usable closed candidate/window and a successful issue query, even when that query returns no visible records or only a partial listing. Follow supported inventory pagination and the bounded evidence scope below. Explain unfinished collection and do not claim the whole sprint was analysed.
+The minimum for a new analysis includes the private runtime inputs, a usable closed candidate/window and a successful issue query, even when that query returns no visible records or only a partial listing. Follow supported inventory pagination and the bounded evidence scope below. Explain unfinished collection and do not claim the whole sprint was analysed.
 
 Review the findings against their sources, check provisional-selection wording and assess readability. The preview must remain useful without invented lessons, causal claims or delivery figures.
 
@@ -61,13 +61,21 @@ For each issue, inspect available context and supported comment pages, screen di
 
 Use batches of 15 and one mutually exclusive issue state: Reviewed to scope, Limited by unavailable evidence, Pending, or Not started. Limited means the other accessible required work is finished; Pending means accessible required work remains. All four counts reconcile to the retrieved inventory. This revision replaces ambiguous detailed/partial labels without automatically upgrading old work.
 
-Reuse verifiable source references and re-evaluate prior findings. On a new invocation resolve the sprint afresh; reuse only matching-window evidence. Stop when the retrieved set has no Pending or Not started issues, or state the actual execution limit and preserve remaining work privately. Do not requeue inaccessible sources without a changed condition.
+Reuse verifiable source references and re-evaluate prior findings. On a new analysis invocation resolve the sprint afresh; reuse only matching-window evidence. Stop when the retrieved set has no Pending or Not started issues, or state the actual execution limit and preserve remaining work privately. Do not requeue inaccessible sources without a changed condition.
 
-The main report contains short supported findings with direct citations. Keep new/reused provenance, review states, per-project counts and acceptance checks in the private appendix, with full issue lists in the private ledger. A passing lab exercise alone does not establish a lesson.
+The main report contains short topic-led findings with direct clickable citations and plain-language uncertainty. Keep stable IDs/classifications, new/reused provenance, review states, exact timestamps and acceptance checks in the audit record and any requested private appendix, with full issue lists in the private ledger. A passing lab exercise alone does not establish a lesson.
+
+## Restyle an existing preview
+
+An explicit format-only request keeps the original selected sprint and exact window. Reuse verifiable evidence references and actual source URLs; do not select another sprint or repeat full collection to change the layout. Targeted source checks may restore missing citations. Disclose that the evidence was not refreshed, retain its original selection/collection times and never upgrade review states based on appearance.
+
+The main report has a readable date range, a two-sentence summary, all five original headings and up to three short findings per non-action section. Bold topic titles and compact source links replace bracketed IDs and repeated fact labels. Keep important caveats beside their findings and use readable dates only where useful. Recorded follow-ups and suggestions stay distinct.
+
+includeCoverageAppendixByDefault is false: the detailed appendix is on request. That changes display only, not evidence checks or required disclosure. Do not promise that an appendix or ledger was saved unless supported storage actually exists.
 
 ## Pilot acceptance
 
-The private appendix evaluates workflow/window, inventory, review scope, evidence/classification, and presentation/boundary. Inventory or unfinished assessment can be Partial while supported findings remain useful. Source limitations stay visible, and an accurately qualified provisional sprint is allowed. These checks do not establish production scheduling or publication readiness.
+Evaluate workflow/window, inventory, review scope, evidence/classification, and presentation/boundary for every run. Show the full checklist only in a requested private appendix; disclose material gaps in the main report regardless. Inventory or unfinished assessment can be Partial while supported findings remain useful. Source limitations stay visible, and an accurately qualified provisional sprint is allowed. These checks do not establish production scheduling or publication readiness.
 
 ## Review cases
 
@@ -85,7 +93,11 @@ The private appendix evaluates workflow/window, inventory, review scope, evidenc
 - All required checks are complete but unrelated CI history is unread: Reviewed to scope is valid; do not claim exhaustive CI coverage.
 - An old partial label has no recoverable references: reassess it; do not upgrade from the label alone.
 - An issue is Pending but has a verified merge event: that event may support a scoped finding without upgrading the issue.
-- A finding groups several merges: cite and date each merge.
+- A finding groups several merges: link each merge directly and retain its exact date/time in the evidence record.
+- A report hides all source links in an appendix: restore compact clickable citations beside the findings.
+- A format-only request arrives after the sprint: preserve the original window and disclose evidence age; do not call it a fresh analysis.
+- The appendix is not requested: show only the readable preview and short material-coverage note, while still evaluating acceptance checks.
+- Plain-language formatting removes fact labels: retain reported-claim attribution and explicit uncertainty.
 - A lab validation passed without an explicit discovery: classify it as an outcome, not a lesson.
 - A mitigation predates a setback comment: preserve that order and do not invent the trigger.
 - An actual tool/runtime limit stops review: give the limit and reconciled remaining states; return the supported preview.

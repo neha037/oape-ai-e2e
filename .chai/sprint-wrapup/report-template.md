@@ -1,84 +1,96 @@
 # Sprint wrap-up preview template
 
-Rules version: pilot-v3.2.
+Rules version: pilot-v3.3.
 
-Use with the [analysis rules](analysis-rules.md) and [config.json](config.json). Replace or omit all double-brace placeholders as instructed. Return one logical private response: the concise team-facing preview followed by a private coverage appendix. This layout does not authorise channel publication.
+Use with the [analysis rules](analysis-rules.md) and [config.json](config.json). Replace or omit all double-brace placeholders as instructed. The default output is the readable five-section preview and its short coverage note. Include the detailed private appendix only when explicitly requested. Reply only in the existing authorised private conversation or private artifact.
 
 ## Rendering conventions
 
-- Reply in the existing authorised DM, or use a private host artifact. Do not create a report parent/thread.
-- Use the five exact headings. Keep the summary to two sentences and each finding short. Apply the configured ceilings: three findings per non-action section, up to three recorded actions and three suggestions. Empty sections are valid.
-- Use real direct Slack-native links, such as `<https://example.atlassian.net/browse/DEMO-123|DEMO-123>`. The example is syntax only. Every distinct event in a grouped finding needs its own date and citation.
-- In the main report label facts, interpretations and action types, but keep carried-forward/new labels and issue review states in the appendix.
-- Dates/times in the main report may be shortened in UTC if meaning and chronology remain clear; retain exact timestamps and evidence references in the private ledger. Keep a claim's necessary qualifications beside it.
-- Plain owner names only; no automatic mentions. Keep full issue-key lists and raw evidence out of the main report.
-- Omit unreproducible counts; never substitute zero. Do not include historical delivery totals.
-- Send readable content without these authoring notes, placeholder braces or example code fences. Split a long ordinary reply only as required, keeping it in the same private conversation. The appendix is separate in layout, not an extra publication.
+- Keep the five exact retrospective headings; a simple icon before each heading is optional. Use Slack bold topic titles, spacing and ordinary bullets. Do not create a report parent/thread or assume interactive/collapsible Slack components.
+- Keep the summary to two sentences and findings to one or two sentences. Apply the configured ceilings: three findings per non-action section, up to three recorded follow-ups and three suggestions. Ceilings are not quotas.
+- Lead with the supported outcome, setback or decision. Add impact only when recorded. Keep technical names the team needs without reproducing audit narration.
+- Omit bracketed finding IDs and Recorded fact labels from the main report. Retain the IDs and classifications in the private ledger. Attribute reported claims in prose; mark interpretations with wording such as “This suggests…” so uncertainty remains visible.
+- Use compact real clickable Slack-native citations beside each finding, for example `<https://example.atlassian.net/browse/DEMO-123|DEMO-123>`. Useful labels identify the issue, PR/MR or CI run. The example is syntax only. Every event in a grouped finding needs its own link; do not hide citations in the appendix or invent a URL.
+- Use readable UTC dates for the actual sprint window. Keep exact start/actual-close and event timestamps in the evidence record/audit appendix. Display event dates or clock times when they matter to interpretation; omit repeated ISO timestamps.
+- Keep claim-specific caveats in plain language beside the claim, such as “We could not verify the decision by sprint closure.” Do not remove important qualifications for readability.
+- Under Action distinguish recorded follow-ups from suggestions. Show documented owner/date values when useful; do not assign new owners, invent deadlines or use automatic mentions. One note for suggested owners/dates is enough.
+- Omit unknown/unreproducible counts or call them unknown; never substitute zero. Counts describe visible issue records, not completed deliveries. Historical delivery totals remain excluded.
+- A format-only continuation preserves its existing sprint/window and source gaps. Include a short reformat note, not a fresh-analysis claim.
+- Return readable content without authoring notes, placeholder braces or example fences. Include the appendix only on request, in the same private conversation/artifact. Do not promise saved details without actual retrievable storage.
 
 ## Main preview
 
 ```text
-*PREVIEW — {{SPRINT_NAME}} wrap-up*
-Window: {{START_UTC}} → {{ACTUAL_CLOSE_UTC}}
-Selection: {{VERIFIED_OR_PROVISIONAL_AND_SHORT_REASON}}
+*Sprint wrap-up | {{SPRINT_NAME}}*
+_Preview · {{READABLE_START_DATE}}–{{READABLE_ACTUAL_CLOSE_DATE}} UTC_
+{{PROVISIONAL_SELECTION_NOTE_WHEN_NEEDED}}
 
 {{ONE_OR_TWO_SUPPORTED_SUMMARY_SENTENCES}}
 
-*What went well*
-• [{{FINDING_ID}}] [Recorded fact] {{SUPPORTED_OUTCOME}} — {{EVENT_UTC}}. {{DIRECT_SOURCE_LINKS}}. {{NECESSARY_QUALIFICATION}}
+✅ *What went well*
+• *{{SHORT_TOPIC}}* — {{SUPPORTED_OUTCOME_AND_NECESSARY_QUALIFICATION}} {{COMPACT_DIRECT_SOURCE_LINKS}}
 
-*What didn’t go well*
-• [{{FINDING_ID}}] [Recorded fact] {{DOCUMENTED_SETBACK_AND_RECORDED_EFFECT}} — {{EVENT_OR_REPORT_UTC}}. {{DIRECT_SOURCE_LINKS}}. {{NECESSARY_QUALIFICATION}}
+⚠️ *What didn’t go well*
+• *{{SHORT_TOPIC}}* — {{DOCUMENTED_SETBACK_AND_RECORDED_EFFECT_WITH_ATTRIBUTION}} {{COMPACT_DIRECT_SOURCE_LINKS}}
 
-*Where are you stuck / confused? Challenges / Blockers?*
-• [{{FINDING_ID}}] [Recorded fact] {{REPORTED_CHALLENGE}} — {{REPORT_UTC}}. Resolution: {{SUPPORTED_RESOLUTION_OR_UNVERIFIED}}. {{DIRECT_SOURCE_LINKS}}
+🚧 *Where are you stuck / confused? Challenges / Blockers?*
+• *{{SHORT_TOPIC}}* — {{REPORTED_CHALLENGE_AND_SUPPORTED_RESOLUTION_OR_UNCERTAINTY}} {{COMPACT_DIRECT_SOURCE_LINKS}}
 
-*What have you learnt?*
-• [{{FINDING_ID}}] [Recorded fact] {{EXPLICIT_DISCOVERY_DECISION_OR_CONCLUSION_AND_RECORDED_IMPLICATION}} — {{RECORDED_UTC}}. {{DIRECT_SOURCE_LINKS}}
+💡 *What have you learnt?*
+• *{{SHORT_TOPIC}}* — {{EXPLICIT_DISCOVERY_DECISION_OR_CONCLUSION_AND_RECORDED_IMPLICATION}} {{COMPACT_DIRECT_SOURCE_LINKS}}
 
-*Action*
-• [{{ACTION_ID}}] [Recorded action] {{DOCUMENTED_FOLLOW_UP_AND_SUPPORTED_PROGRESS}} — {{EVENT_UTC}}. {{DIRECT_SOURCE_LINKS}}. Owner/date: {{RECORDED_VALUES_OR_NOT_RECORDED}}.
-• [{{ACTION_ID}}] [Suggested action] {{CONCRETE_NEXT_STEP}}. Addresses {{FINDING_IDS_AND_SOURCE_LINKS}}. Owner/date to agree.
+🎯 *Action*
+*Recorded follow-ups*
+• *{{SHORT_TASK}}* — {{DOCUMENTED_FOLLOW_UP_AND_SUPPORTED_PROGRESS}} {{DOCUMENTED_OWNER_DATE_IF_AVAILABLE}} {{COMPACT_DIRECT_SOURCE_LINKS}}
 
-*Evidence note*
-{{BRIEF_INVENTORY_REVIEW_SCOPE_AND_MATERIAL_SOURCE_LIMITS}}. No status-at-closure delivery totals.
+*Suggestions for the team*
+• *{{SHORT_TASK}}* — {{CONCRETE_NEXT_STEP_LINKED_TO_A_SUPPORTED_FINDING}} {{COMPACT_DIRECT_SOURCE_LINKS}}
+Suggested owners and dates need team agreement.
+
+_About this preview: {{SHORT_VISIBLE_ISSUE_SCOPE_AND_MATERIAL_REVIEW_SOURCE_DISCUSSION_GAPS}}_
+{{FORMAT_ONLY_NOTE_IF_APPLICABLE}}
 ```
 
-Repeat only the finding/action patterns supported by evidence, within the configured ceilings. Use Interpretation instead of Recorded fact for an allowed, explicitly qualified interpretation. A Recorded fact may attribute what a source reported without independently proving its technical cause.
+Repeat only supported finding/action patterns within the ceilings. Omit an action sublabel when no actions of that type exist. If an entire section is empty, keep its exact heading with the corresponding empty state below. Do not repeat a long owner/date disclaimer for every suggestion.
 
-For uncertified selection use “Provisional — most recent usable returned closed candidate; {{MISSING_GUARANTEE}}.” Use an unqualified latest-closed claim only when the rules' selection proof exists. The summary must follow from the findings, not inferred team sentiment.
+For uncertified selection, use a visible note such as “Sprint selection is provisional: we could not verify the complete closed-sprint list.” Tailor the reason to the actual ownership/ranking/coverage gap. Keep the word provisional and do not say guaranteed latest. Omit that warning only when selection was verified; keep the selection proof in the audit record.
 
-For a reported challenge without reliable historical resolution say “Resolution by closure unverified.” Do not present an unanswered comment or current status as proof it remained open.
+The About this preview note states material source limits and unfinished accessible review as applicable, even when the appendix is omitted. For example, say that some linked sources were inaccessible or Slack search coverage was unknown; do not imply that all sources were checked or no team discussions occurred.
 
-A passing test/lab exercise without a recorded discovery is not a lesson. A merge is not shipment. A mitigation that predates a setback comment must not be described as caused by that comment without supporting evidence.
+For a format-only output, use “Reformatted from the existing preview; sprint evidence was not refreshed.” If targeted citation checks were performed, qualify the note accurately without implying a full new analysis. Preserve the original evidence selection/collection times in the audit record and record formatting time separately.
+
+Do not state that a blocker remained open at closure without historical evidence. A passing lab exercise alone is an outcome, not a lesson; a merge is not shipment. Preserve the actual order of a mitigation and a setback report.
 
 ## Empty states
 
-Use the appropriate sentence under each heading instead of a fabricated finding:
+Use a short source-scoped sentence instead of a fabricated finding:
 
-- What went well: “No qualifying positive outcome or improvement was documented in the collected evidence.”
-- What didn’t go well: “No qualifying setback was documented in the collected evidence.”
-- Where are you stuck / confused? Challenges / Blockers?: “No qualifying challenge or question was found in the collected evidence.”
-- What have you learnt?: “No explicit lesson was documented in the collected evidence.”
-- Action: “No recorded follow-up or sufficiently supported suggested action was identified.”
+- What went well: “No supported positive outcome was identified in the reviewed evidence.”
+- What didn’t go well: “No supported setback was identified in the reviewed evidence.”
+- Where are you stuck / confused? Challenges / Blockers?: “No documented challenge was identified in the reviewed evidence.”
+- What have you learnt?: “No explicit lesson or decision was documented in the reviewed evidence.”
+- Action: “No supported follow-up was identified in the reviewed evidence.”
 
-These are statements about the inspected evidence. Unknown discussion coverage is not evidence that the team held no discussions.
+An empty section describes the collected evidence, not everything the team did or discussed.
 
-## Private coverage appendix
+## Optional private coverage appendix
 
-Include this after the main report in the same private conversation or private artifact. Do not repeat the main narrative or dump full issue-key lists. Use one short project line per project rather than a wide Slack table. Replace unknown counts with Unknown, not guessed values.
+Render this only when explicitly requested. Evaluate the checks regardless. Use compact project lines instead of wide Slack tables, preserve exact timestamps here or in an actual retrievable ledger, and keep full issue-key lists/raw results out of the main preview.
 
 ```text
-*Private coverage appendix — pilot-v3.2*
+*Private coverage appendix — pilot-v3.3*
 Board: {{BOARD_LABEL_AND_ID}} | Sprint: {{SPRINT_ID}}
-Selected: {{SELECTED_AT_UTC}} | Generated: {{GENERATED_AT_UTC}}
-Window/selection: {{METADATA_SOURCES_AND_LISTING_OWNERSHIP_RANKING_LIMITS}}.
+Evidence selected: {{ORIGINAL_SELECTED_AT_UTC}} | Collected: {{ACTUAL_COLLECTION_TIME_OR_RANGE}}
+Output generated/reformatted: {{CURRENT_RENDER_TIME_UTC}}
+Window: {{EXACT_START_UTC}} → {{EXACT_ACTUAL_CLOSE_UTC}}
+Selection: {{LABEL_METADATA_SOURCES_AND_LISTING_OWNERSHIP_RANKING_LIMITS}}.
+Execution: {{NEW_ANALYSIS_OR_FORMAT_ONLY_WITH_ANY_TARGETED_SOURCE_CHECKS}}.
 
 Inventory: {{REPRODUCIBLE_UNIQUE_COUNT_OR_UNKNOWN}} distinct visible issues.
 Coverage: {{COMPLETE_FOR_VISIBLE_QUERY_PARTIAL_OR_UNKNOWN}} — {{PAGING_AND_TERMINAL_RECEIPT_OR_GAP}}.
 {{PRIOR_COUNT_CHANGE_AND_OBSERVED_REASON_IF_APPLICABLE}}
 
-Scope: issue context/comment pages, direct PR/MR screening and claim-specific linked evidence; exhaustive CI history is outside the default scope.
+Scope: issue context/comment pages, direct PR/MR screening and claim-specific linked evidence.
 Review states: Reviewed to scope {{R}}; Limited by unavailable evidence {{L}}; Pending {{P}}; Not started {{N}}.
 Projects:
 • {{PROJECT}}: retrieved {{TOTAL}}; reviewed {{R}}; limited {{L}}; pending {{P}}; not started {{N}}.
@@ -87,10 +99,11 @@ Reconciliation: {{ACTUAL_CHECK_OF_UNIQUE_STATES_AND_PROJECT_TOTALS_OR_UNKNOWN}}.
 Source limits: {{UNAVAILABLE_REQUIRED_READS_AND_THEIR_EFFECT}}.
 Remaining accessible work: {{PENDING_READS_OR_NONE}}.
 Stop reason: {{SCOPE_FINISHED_FOR_RETRIEVED_SET_OR_SPECIFIC_EXECUTION_LIMIT}}.
-PRs/CI: {{CLAIM_SPECIFIC_EVIDENCE_AND_ANY_MATERIAL_GAPS}}.
-Discussions: {{SEARCH_SCOPE_MESSAGE_CITATIONS_OR_NO_USABLE_HITS_AND_COVERAGE_FRESHNESS_LIMITS}}.
-Provenance: {{FINDING_IDS_WITH_NEW_OR_VERIFIABLY_REUSED_SOURCE_REFERENCES_AND_RELEVANT_REVIEW_STATE}}.
-Private ledger: {{ACTUAL_LEDGER_LOCATION_OR_REFERENCE_OR_STORAGE_LIMITATION}}.
+PRs/CI: {{CLAIM_SPECIFIC_EVIDENCE_AND_MATERIAL_GAPS}}.
+Discussions: {{SEARCH_SCOPE_CITATIONS_OR_NO_USABLE_HITS_AND_COVERAGE_FRESHNESS_LIMITS}}.
+Finding audit: {{MAIN_BULLET_TOPIC_TO_STABLE_ID_CLASSIFICATION_EXACT_EVENT_TIMES_AND_NEW_OR_VERIFIABLY_REUSED_REFERENCES}}.
+Action ownership: {{RECORDED_VALUES_OR_NOT_RECORDED_AND_PROPOSALS_REQUIRING_AGREEMENT}}.
+Private ledger: {{ACTUAL_RETRIEVABLE_LOCATION_REFERENCE_OR_STORAGE_LIMITATION}}.
 {{NOTE_THAT_FINDINGS_ARE_A_SELECTION_IF_APPLICABLE}}
 
 Acceptance:
@@ -100,24 +113,24 @@ Acceptance:
 • Evidence and classification: {{PASS_PARTIAL_OR_FAIL_AND_REASON}}.
 • Presentation and boundary: {{PASS_PARTIAL_OR_FAIL_AND_REASON}}.
 
-Loaded: {{REPOSITORY_AND_EXACT_COMMIT}} | pilot-v3.2.
+Historical delivery totals: excluded.
+Loaded: {{REPOSITORY_AND_EXACT_COMMIT}} | pilot-v3.3.
 Private inputs/storage: {{ACTUAL_RUN_ONLY_OR_VERIFIED_CONFIGURATION_AND_STORAGE_STATUS}}.
 ```
 
-Use the definitions in the analysis rules. Every retrieved issue has exactly one state, and each project's four states sum to its retrieved count. The global counts equal the sums of the project counts. Reviewed means reviewed to the bounded scope; Limited means inaccessible required evidence remains after all other accessible required work finished. Pending means accessible required work remains. Neither Limited nor Pending means that every specific finding from that issue is invalid.
+The four review states are mutually exclusive and reconcile per project and globally to retrieved issues. Limited is unavailable required evidence after other accessible work finished; Pending means accessible required work remains. An issue state does not alone determine whether one specific finding is valid. No Pending/Not started issues allows a scoped completion claim, subject to inventory and source limits.
 
-Only claim the accessible scope finished when Pending and Not started are both zero, with source limits retained. An incomplete inventory still prevents a whole-sprint coverage claim. A properly disclosed provisional selection can pass its check. Do not invent a saved ledger, claim durable cross-run storage, or label unavailable evidence as completed review.
+Appendix visibility does not change evidence standards or authorise wider publication. Do not mark missing citations as Pass, treat formatting as evidence refresh, or claim durable ledger storage that was not verified.
 
 ## Diagnostic only when minimum inputs are missing
 
-Missing changelogs, board-column mapping, exhaustive PR/CI history or Slack coverage alone must not cause this diagnostic.
+Use for a genuinely missing analysis minimum. Missing optional historical reads or missing discussion evidence alone do not trigger it. A format-only request with missing references must first narrow/omit the affected claims and explain the limitation.
 
 ```text
-*PREVIEW — Sprint wrap-up unavailable*
-Board: {{BOARD_ID_OR_UNKNOWN}}
-Missing minimum: {{RUNTIME_INPUT_USABLE_CANDIDATE_WINDOW_OR_SUCCESSFUL_ISSUE_QUERY}}
-Observed: {{VERIFIED_PROGRESS}}
-Needed next: {{SPECIFIC_READ_OR_CLARIFICATION}}
+*Sprint wrap-up preview unavailable*
+Missing: {{MISSING_MINIMUM_IN_PLAIN_LANGUAGE}}
+Checked: {{VERIFIED_PROGRESS}}
+Next step: {{SPECIFIC_READ_OR_CLARIFICATION}}
 ```
 
-Return the diagnostic in the existing authorised private conversation. Do not publish a new channel post.
+Return the diagnostic only in the existing authorised private conversation.
