@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "pilot-v3.7",
+  "rulesVersion": "pilot-v3.8",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,
@@ -28,7 +28,9 @@
     "reportTemplate": "report-template.md",
     "coverageValidator": "scripts/validate_report.py",
     "runController": "scripts/run_control.py",
-    "checkpointAdapter": "scripts/resume_checkpoint.py"
+    "checkpointAdapter": "scripts/resume_checkpoint.py",
+    "hostedCollector": "scripts/chai_collect.py",
+    "hostedCollectionEntrypoint": "prompts/chai-collection-pilot.md"
   },
   "_notes": {
     "runtimeInputs": "Provide real values privately in the current request or approved private task instructions. An ignored local file is not available to a remote bot.",
@@ -48,7 +50,8 @@
     "validator": "Load the offline pure-Python coverage validator at the same pin and call validate_report(ledger, report_text) in the available analysis runtime. Feed all source-verified outcome records before narrative selection. It checks citation placement, not source completeness or wording. If unavailable, report validation as not run; never invent a Pass.",
     "completion": "Use plan_run after collection and every batch. Pending/Not started means more work; unclassified outcomes require classification. Only may_render_report=true permits the completed report under the requested selection mode. An actual host stop yields a checkpoint.",
     "collection": "Prefer bulk issue context/comments, reuse verified saved records, read only missing comment pages, and cache shared PR/MR metadata and dated CI evidence once. Finish context across projects, then event metadata, then necessary claim checks. Never silently skip readable required evidence.",
-    "resume": "Open actual private attachments. Project inventory records and exclusion receipts losslessly into prepare_resume; reconcile identity/scope and preserve completed assessments, advisory limits and required source gaps. Unknown eligible outcomes require evidence-based classification. Export canonical checkpoint data after each batch and actually save it through the host. No recoveryOpen marker is required."
+    "resume": "Open actual private attachments. Project inventory records and exclusion receipts losslessly into prepare_resume; reconcile identity/scope and preserve completed assessments, advisory limits and required source gaps. Unknown eligible outcomes require evidence-based classification. Export canonical checkpoint data after each batch and actually save it through the host. No recoveryOpen marker is required.",
+    "hostedCollection": "Optional pinned Chai integration adapter: authenticated host reads -> original saved results -> Python checkpoints. Explicit user-selected mode only. Full issue context, supported comment pages and full Remote Links sections. No worker REST credentials. See CHAI_COLLECTOR.md. Existing analysis helpers/rules remain unchanged."
   },
   "maxRecordedActions": null,
   "reviewBatchSize": 15,

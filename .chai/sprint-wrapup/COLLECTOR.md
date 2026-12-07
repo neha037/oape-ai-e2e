@@ -1,4 +1,4 @@
-# Local Jira collector
+# Standalone REST Jira collector
 
 The collector runs outside Chai and owns Jira fetching, pagination, retries and private disk progress. Chai can receive its exported evidence packs for analysis. It uses Python 3.10+ and the standard library on Linux/macOS. It does not invoke an LLM, post messages, schedule jobs or modify Jira.
 
@@ -99,4 +99,7 @@ For analysis, upload evidence packs in the authorised private Chai context. The 
 
 complete means the configured Jira collection finished. complete_with_source_limits means accessible Jira reads finished with explicit 403/404 gaps. paused and failed are unfinished snapshots. None proves PR/CI/discussion coverage, historical state at closure, analysis completion or unattended Chai integration. Comment bodies are current snapshots; creation time alone does not prove their historical text.
 
-The scripted Chai handoff and tracking of returned analysis results are future work; this collector currently tracks source collection.
+For hosted Chai reads use [CHAI_COLLECTOR.md](CHAI_COLLECTOR.md) instead of this
+REST client. That path consumes original saved integration responses and stores
+Python checkpoints without process-level credentials. Both collectors track
+source collection separately from analysis/review completion.

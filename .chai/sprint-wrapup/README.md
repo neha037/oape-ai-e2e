@@ -1,10 +1,25 @@
 # Sprint wrap-up pilot
 
-Rules version: pilot-v3.7.
+Rules version: pilot-v3.8.
 
 A private, read-only sprint wrap-up with five retrospective sections, project/topic groups, direct citations and a short source-limit note. The accepted report format is retained; the roundup and long audit appendix are off by default.
 
 Repository entrypoint: `.chai/sprint-wrapup/prompts/sprint-wrap-up-pilot.md`. Load the four core workflow files and three helpers at one exact reviewed commit. Private inputs and evidence never belong in Git.
+
+## Hosted Chai collection
+
+The hosted collector uses Chai's authenticated Jira reads and passes original
+saved responses to Python for parsing, private checkpoints and progress. It needs
+no Jira credentials in the worker. It supports explicitly user-selected sprints,
+all-seen exclusions, comment paging and full remote-link sections. See
+[CHAI_COLLECTOR.md](CHAI_COLLECTOR.md) and
+[prompts/chai-collection-pilot.md](prompts/chai-collection-pilot.md) for the
+coordinator contract and interrupted-collection test.
+
+The new implementation still needs its live hosted test. Existing handoff tests
+established the transport/storage mechanism, not every parser layout. Latest
+closed-sprint selection remains dependent on native page proof. Analysis and
+report formatting are unchanged.
 
 ## Standalone Jira collector
 

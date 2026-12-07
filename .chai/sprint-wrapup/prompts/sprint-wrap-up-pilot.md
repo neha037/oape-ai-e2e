@@ -1,6 +1,6 @@
 # Manual sprint wrap-up preview
 
-Rules version: pilot-v3.7.
+Rules version: pilot-v3.8.
 
 Finish accessible review and validate the exact draft before returning the five retrospective sections. Preserve material source limits. Reply in the current authorised private conversation.
 
@@ -18,6 +18,16 @@ Load these relative to this entrypoint at the same exact repository commit:
 Execute the three trusted helper sources in an approved Python analysis namespace. These are pure helpers: source fetching, attachment access, persistence and publication are host operations. Report actual unavailable execution/read capabilities; never invent helper results.
 
 Obtain Jira site, board, source-channel and future output-channel inputs privately. These inputs grant no access and do not establish stored settings. The current conversation is the preview destination. Omit the roundup and audit appendix unless requested.
+
+## Hosted collection when requested
+
+For Chai's integration-to-Python path, use the separate
+[collection entrypoint](chai-collection-pilot.md), ../CHAI_COLLECTOR.md and
+../scripts/chai_collect.py at this same pin. It supports user-selected mode.
+Its original payloads and inventory/analysis-seed exports can supply this
+analysis workflow through the existing checkpoint mapper. Source collection
+does not mark issues Reviewed. A bounded collection/resume test must not
+continue into retrospective generation unless explicitly requested.
 
 ## Choose the requested selection mode first
 
