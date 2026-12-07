@@ -1,6 +1,6 @@
 # Sprint wrap-up analysis rules
 
-Rules version: pilot-v3.8.1.
+Rules version: pilot-v3.8.2.
 
 Use these rules with [config.json](config.json), private runtime inputs and the [report template](report-template.md). This revision produces a preview from supported dated evidence. It does not calculate status-at-closure delivery totals.
 

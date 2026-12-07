@@ -1,6 +1,6 @@
 # Sprint wrap-up pilot
 
-Rules version: pilot-v3.8.1.
+Rules version: pilot-v3.8.2.
 
 A private, read-only sprint wrap-up with five retrospective sections, project/topic groups, direct citations and a short source-limit note. The accepted report format is retained; the roundup and long audit appendix are off by default.
 
@@ -17,8 +17,10 @@ all-seen exclusions, comment paging and full remote-link sections. See
 coordinator contract and interrupted-collection test.
 
 The hosted test established inventory exclusion termination and disk/request-ID
-recovery. The numbered-comment parser fix and its explicit checkpoint upgrade
-still need the next hosted test. Existing handoff tests
+recovery, numbered-comment paging and real mid-pagination continuation. The
+observed continuation footer is excluded from parsed comments; a narrow offline
+repair updates accepted v1.1 caches without changing raw sources or progress.
+That footer repair still needs its hosted verification. Existing handoff tests
 established the transport/storage mechanism, not every parser layout. Latest
 closed-sprint selection remains dependent on native page proof. Analysis and
 report formatting are unchanged.

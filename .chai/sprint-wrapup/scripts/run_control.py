@@ -1,4 +1,4 @@
-"""Offline page-proof and work-queue controller for pilot-v3.8.1.
+"""Offline page-proof and work-queue controller for pilot-v3.8.2.
 
 No network, filesystem or publishing operations occur here.
 

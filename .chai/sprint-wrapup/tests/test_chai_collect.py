@@ -524,5 +524,174 @@ class LiveRenderingRegressionTests(ChaiHarness):
         self.assertEqual(C.status(self.directory, issue_keys=["ALPHA-1"])["status"], "complete")
 
 
+def renderer_footer(next_offset, total):
+    return ('\n\n%d newer comments not shown. Next page: comment_offset=%d, '
+            'comment_order="oldest" (comment_limit up to 20).') % (total - next_offset, next_offset)
+
+
+def rendered_page(key, offset, total=9):
+    page = numbered_comments(key, offset, total)
+    end = min(offset + 2, total)
+    return page + (renderer_footer(end, total) if end < total else "")
+
+
+class RendererFooterTests(ChaiHarness):
+    def test_observed_final_footer_is_removed_on_every_nonfinal_page(self):
+        for offset in (0, 2, 4, 6):
+            with self.subTest(offset=offset):
+                raw = rendered_page("ALPHA-1", offset)
+                parsed = C.parse_comments(raw, "ALPHA-1", offset)
+                clean = C.parse_comments(numbered_comments("ALPHA-1", offset, 9), "ALPHA-1", offset)
+                self.assertEqual(parsed, clean)
+                self.assertTrue(raw.endswith(renderer_footer(offset + 2, 9)))
+        final = rendered_page("ALPHA-1", 8)
+        self.assertEqual(C.parse_comments(final, "ALPHA-1", 8)["next_offset"], None)
+
+    def test_footer_words_inside_authored_content_are_preserved(self):
+        authored = ('A renderer example follows:\n\n' + renderer_footer(2, 9).lstrip("\n")
+                    + '\nThis sentence remains authored content.\nNext offset: 999')
+        raw = numbered_comments("ALPHA-1", 0, 9) + "\n" + authored + renderer_footer(2, 9)
+        body = C.parse_comments(raw, "ALPHA-1", 0)["comments"][-1]["rendered_block"]
+        self.assertIn(authored, body)
+        self.assertEqual(body.count("newer comments not shown."), 1)
+
+    def test_quoted_or_indented_footer_example_is_not_stripped(self):
+        for prefix in ("> ", "    ", '"'):
+            with self.subTest(prefix=prefix):
+                example = prefix + renderer_footer(2, 9).lstrip("\n")
+                raw = numbered_comments("ALPHA-1", 0, 9) + "\n\n" + example
+                parsed = C.parse_comments(raw, "ALPHA-1", 0)
+                self.assertTrue(parsed["comments"][-1]["rendered_block"].endswith(example))
+
+    def test_author_trailing_spaces_before_renderer_separator_are_preserved(self):
+        raw = numbered_comments("ALPHA-1", 0, 9) + "   " + renderer_footer(2, 9)
+        parsed = C.parse_comments(raw, "ALPHA-1", 0)
+        self.assertTrue(parsed["comments"][-1]["rendered_block"].endswith("   "))
+
+    def test_footer_offsets_remaining_count_order_and_finality_are_checked(self):
+        raw = rendered_page("ALPHA-1", 0)
+        invalid = (
+            raw.replace("comment_offset=2", "comment_offset=4"),
+            raw.replace("7 newer", "6 newer"),
+            raw.replace('comment_order="oldest"', 'comment_order="newest"'),
+            rendered_page("ALPHA-1", 8) + renderer_footer(9, 9),
+            raw.replace("comment_limit up to 20", "comment_limit up to 50"),
+        )
+        for value in invalid:
+            with self.subTest(value=value):
+                with self.assertRaises(C.ChaiCollectionError):
+                    C.parse_comments(value, "ALPHA-1", 8 if "0 newer" in value else 0)
+
+    def legacy_completed_checkpoint(self):
+        """Create v1.1's accepted cache shape over ORIGINAL retained renderer responses."""
+        self.inventory()
+        focus = ["ALPHA-1", "BETA-2"]
+        for _ in range(15):
+            requests = self.next(limit=2, issue_keys=focus)
+            if not requests:
+                break
+            for request in requests:
+                key = request["args"]["issue_key"]
+                payload = (rendered_page(key, request["args"]["offset"], 9 if key == "ALPHA-1" else 1)
+                           if request["operation"] == "comments" else details(key))
+                self.assertEqual(self.answer(request, payload)["ingestion"], "accepted")
+        path = self.directory / "checkpoint.json"
+        state = json.loads(path.read_text())
+        changes = []
+        for request in state["requests"].values():
+            if request["state"] == "accepted" and request["operation"] == "comments":
+                parsed = request["parsed"]
+                if parsed["next_offset"] is not None:
+                    parsed["comments"][-1]["rendered_block"] += renderer_footer(
+                        parsed["next_offset"], parsed["total"])
+                    request["parsed_sha256"] = C.digest(C.packed(parsed))
+                    changes.append(request["id"])
+        state["version"] = "chai-collector-v1.1"
+        path.write_bytes(C.packed(state))
+        return changes, deepcopy(state), path.read_bytes()
+
+    def test_repair_changes_only_four_cached_suffixes_and_preserves_all_progress(self):
+        expected_ids, before, original = self.legacy_completed_checkpoint()
+        raw_files = {p.name: p.read_bytes() for p in (self.directory / "payloads").iterdir()}
+        with self.assertRaisesRegex(C.ChaiCollectionError, "reparsed source differs"):
+            C.verify(self.directory)
+        result = C.repair_comment_footers(self.directory, from_commit=PIN, workflow_commit="b" * 40)
+        self.assertEqual(result["repaired_request_ids"], expected_ids)
+        self.assertEqual(len(expected_ids), 4)
+        self.assertEqual(Path(result["backup_path"]).read_bytes(), original)
+        self.assertEqual(result["backup_sha256"], C.digest(original))
+        self.assertEqual(raw_files, {p.name: p.read_bytes() for p in (self.directory / "payloads").iterdir()})
+        after = json.loads((self.directory / "checkpoint.json").read_text())
+        for field in ("run_id", "inputs", "inventory", "tasks", "sources", "next_request"):
+            self.assertEqual(after[field], before[field])
+        for identifier, request in before["requests"].items():
+            if identifier in expected_ids:
+                expected = deepcopy(request)
+                updated = after["requests"][identifier]
+                old_last = expected["parsed"]["comments"][-1]["rendered_block"]
+                suffix = renderer_footer(expected["parsed"]["next_offset"], expected["parsed"]["total"])
+                self.assertEqual(updated["parsed"]["comments"][-1]["rendered_block"], old_last.removesuffix(suffix))
+                expected["parsed"] = updated["parsed"]
+                expected["parsed_sha256"] = updated["parsed_sha256"]
+                expected["parsed_revisions"] = updated["parsed_revisions"]
+                self.assertEqual(updated, expected)
+            else:
+                self.assertEqual(after["requests"][identifier], request)
+        receipt = C.verify(self.directory)
+        self.assertEqual(receipt["evidence_digest"], C.digest(C.packed(before["sources"])))
+        self.assertEqual(C.status(self.directory, issue_keys=["ALPHA-1", "BETA-2"])["status"], "complete")
+        self.assertEqual(C.status(self.directory)["source_tasks"]["pending"], 3)
+
+    def test_repair_is_idempotent_and_verifies_again_in_fresh_process(self):
+        self.legacy_completed_checkpoint()
+        C.repair_comment_footers(self.directory, from_commit=PIN, workflow_commit="b" * 40)
+        original = (self.directory / "checkpoint.json").read_bytes()
+        repeated = C.repair_comment_footers(self.directory, from_commit=PIN, workflow_commit="b" * 40)
+        self.assertFalse(repeated["repair_applied"])
+        self.assertEqual((self.directory / "checkpoint.json").read_bytes(), original)
+        script = ("import sys,json;sys.path.insert(0,sys.argv[1]);import chai_collect as c;"
+                  "print(json.dumps(c.verify(sys.argv[2])))")
+        process = subprocess.run([sys.executable, "-B", "-c", script, str(SCRIPTS), str(self.directory)],
+                                 text=True, capture_output=True, check=True)
+        self.assertTrue(json.loads(process.stdout)["verified"])
+
+    def test_repair_rejects_unrelated_cache_changes_even_with_updated_fingerprint(self):
+        for operation in ("comments", "details"):
+            with self.subTest(operation=operation):
+                # Each subtest receives an independent private run.
+                if (self.directory / "checkpoint.json").exists():
+                    self.directory = Path(self.temporary.name) / ("private-" + operation)
+                    self.start()
+                self.legacy_completed_checkpoint()
+                path = self.directory / "checkpoint.json"
+                state = json.loads(path.read_text())
+                request = next(r for r in state["requests"].values()
+                               if r["state"] == "accepted" and r["operation"] == operation)
+                if operation == "comments":
+                    request["parsed"]["comments"][0]["rendered_block"] += "\nUnrelated alteration"
+                else:
+                    request["parsed"]["description"] += "\nUnrelated alteration"
+                request["parsed_sha256"] = C.digest(C.packed(request["parsed"]))
+                path.write_bytes(C.packed(state))
+                before = path.read_bytes()
+                with self.assertRaises(C.ChaiCollectionError):
+                    C.repair_comment_footers(self.directory, from_commit=PIN, workflow_commit="b" * 40)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertFalse(list(self.directory.glob("checkpoint-before-footer-repair-*")))
+
+    def test_repair_rejects_corrupt_raw_source_and_wrong_pin_without_writing(self):
+        self.legacy_completed_checkpoint()
+        checkpoint = self.directory / "checkpoint.json"
+        before = checkpoint.read_bytes()
+        with self.assertRaises(C.ChaiCollectionError):
+            C.repair_comment_footers(self.directory, from_commit="c" * 40, workflow_commit="b" * 40)
+        self.assertEqual(checkpoint.read_bytes(), before)
+        next((self.directory / "payloads").iterdir()).write_bytes(b"corrupt")
+        with self.assertRaisesRegex(C.ChaiCollectionError, "hash/length"):
+            C.repair_comment_footers(self.directory, from_commit=PIN, workflow_commit="b" * 40)
+        self.assertEqual(checkpoint.read_bytes(), before)
+        self.assertFalse(list(self.directory.glob("checkpoint-before-footer-repair-*")))
+
+
 if __name__ == "__main__":
     unittest.main()

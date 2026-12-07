@@ -7,7 +7,7 @@ checkpoints. The optional standalone REST collector is documented in COLLECTOR.m
 
 Entrypoint: [prompts/chai-collection-pilot.md](prompts/chai-collection-pilot.md).
 Load that prompt, this guide and scripts/chai_collect.py at one exact commit.
-Rules: pilot-v3.8.1. Transport/checkpoint version: chai-collector-v1.1.
+Rules: pilot-v3.8.2. Transport/checkpoint version: chai-collector-v1.2.
 
 ## Supported scope
 
@@ -252,3 +252,43 @@ the precise gap rather than resetting attempts or fabricating pagination.
 After a compatible upgrade, checkpoint.json's hash changes intentionally;
 the source evidence digest must remain unchanged until genuinely new data is
 collected. A different source layout can require another reviewed adapter fix.
+
+## Repair accepted v1.1 comment caches
+
+Collector v1.2 removes the observed final renderer line:
+
+    <remaining> newer comments not shown. Next page: comment_offset=<next>, comment_order="oldest" (comment_limit up to 20).
+
+It must be unindented, separated by exactly one empty line, and at the end of the
+response. Remaining count, next offset and order must agree with the page.
+Quoted, indented and nonfinal examples remain authored content. Original source
+files retain the footer; only the parsed comment block excludes it.
+
+For a checkpoint whose accepted v1.1 pages already include this footer, load the
+new pinned module in the SAME private workspace and call:
+
+    receipt = c.repair_comment_footers(
+        STATE,
+        from_commit=actual_old_workflow_commit,
+        workflow_commit=exact_new_loaded_commit,
+    )
+    checked = c.verify(STATE)
+
+Use this repair before the new parser's ordinary verify/upgrade path: ordinary
+verification intentionally rejects an old cached parse that differs from the
+corrected parser. The repair verifies ALL original payload hashes and existing
+cached-parse fingerprints itself. Each accepted response is reparsed from disk.
+Only an exact removal of a validated renderer suffix from the last comment is
+allowed; any other content/metadata change aborts before a checkpoint is written.
+
+The repair saves a byte-identical private backup, records both pins and the
+changed parse fingerprints, and preserves run ID, inventory, request IDs, source
+bytes, task states and collection progress. The returned repaired_request_ids
+identify the actual affected pages. Raw source hashes/evidence digest remain
+unchanged; checkpoint and affected parsed-record hashes change intentionally.
+
+Reopen the same directory and pinned module in a separate Python process and
+call verify again. Repeating repair_comment_footers with the same pins is
+idempotent. No Jira requests, old result-reference loads, reinitialisation or
+collection reruns are required. If the expected private workspace is unavailable,
+report that concrete gap instead of reconstructing it from chat.

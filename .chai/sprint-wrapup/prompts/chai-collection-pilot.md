@@ -1,6 +1,6 @@
 # Hosted Chai collection pilot
 
-Rules: pilot-v3.8.1. Collector: chai-collector-v1.1.
+Rules: pilot-v3.8.2. Collector: chai-collector-v1.2.
 This entrypoint collects sources and tests checkpoint recovery; it does not
 generate a retrospective, select the latest sprint, or invoke the REST collector.
 
@@ -51,6 +51,12 @@ saved-response reuse section of ../CHAI_COLLECTOR.md. Verify disk first, preserv
 a backup and both pins, and reuse a rejected response only for a matching
 outstanding retry. Do not call start with changed pins or refetch accepted data.
 A retry accepted from disk is a reused source, not a new Jira read.
+
+For already ACCEPTED v1.1 comments containing renderer footers, use the separate
+repair_comment_footers procedure in ../CHAI_COLLECTOR.md. It verifies raw sources
+and old cache fingerprints, then permits only the exact known footer removal.
+Call ordinary verify after that repair, then reopen in a fresh process. No Jira
+reads or request replays are needed for accepted-cache cleanup.
 
 ## Selection and completion boundaries
 

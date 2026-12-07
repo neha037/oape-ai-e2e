@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "pilot-v3.8.1",
+  "rulesVersion": "pilot-v3.8.2",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,

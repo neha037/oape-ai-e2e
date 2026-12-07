@@ -3,7 +3,7 @@
 The coordinator calls start/step, executes the emitted operations with its approved
 Jira integration, then passes ORIGINAL saved-result values to ingest. Text is
 parsed as text, never wrapped into invented REST pages. Unknown renderings are
-retained and retried twice before a precise gap. All identities in tests are fake.
+retained with at most two attempts before a precise gap. All identities in tests are fake.
 """
 from collections import Counter, defaultdict, deque
 from contextlib import contextmanager
@@ -19,7 +19,7 @@ import tempfile
 from urllib.parse import urlsplit
 import uuid
 
-VERSION = "chai-collector-v1.1"
+VERSION = "chai-collector-v1.2"
 SCHEMA = "sprint-wrapup-chai-collector-v1"
 KEY = r"[A-Z][A-Z0-9_]*-[1-9][0-9]*"
 ISSUE = re.compile(r"^\s*\[(" + KEY + r")\]\s*(.*)$", re.M)
@@ -172,6 +172,24 @@ def parse_details(payload, key, *, links_only=False):
             "comment_summary": summaries[0].group(0).strip()}
 
 
+def _chai_comment_footer(text, next_offset, total):
+    """Recognise only the observed unindented, blank-separated final renderer line."""
+    candidate = re.search(
+        r'\n\n(?P<remaining>\d+) newer comments not shown\. Next page: '
+        r'comment_offset=(?P<offset>\d+), comment_order="(?P<order>[^"\n]+)" '
+        r'\(comment_limit up to 20\)\.\Z', text)
+    if candidate:
+        require(next_offset is not None and int(candidate["offset"]) == next_offset,
+                "renderer comment footer contradicts the next offset")
+        require(int(candidate["remaining"]) == total - next_offset > 0,
+                "renderer comment footer contradicts the remaining count")
+        require(candidate["order"] == "oldest", "renderer comment footer contradicts oldest-first order")
+    else:
+        unknown = re.search(r"\n\n\d+ newer comments not shown\. Next page:[^\n]*\Z", text)
+        require(not unknown, "unrecognised renderer comment footer; original response retained")
+    return candidate
+
+
 def parse_comments(payload, key, offset):
     """Read Chai's comment section, not Jira keys/numbered examples in issue context.
 
@@ -241,17 +259,20 @@ def parse_comments(payload, key, offset):
                              list(range(offset + 1, offset + len(matches) + 1))),
                 "numbered comment records are not consecutive")
 
-    footer = re.search(
+    expected_next = last if last < total else None
+    rendered_footer = _chai_comment_footer(body, expected_next, total)
+    footer = rendered_footer or re.search(
         r"^[ \t]*(?:Next offset|Next startAt|Next page offset|Next comments offset)\s*:\s*(\d+)\s*$",
         body, re.M | re.I)
-    expected_next = last if last < total else None
-    require(not footer or int(footer.group(1)) == expected_next,
+    require(rendered_footer is not None or not footer or int(footer.group(1)) == expected_next,
             "comment continuation contradicts count/range")
     comments = []
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else (
             footer.start() if footer else len(body))
-        block = body[match.start():end].rstrip()
+        block = body[match.start():end]
+        if not (rendered_footer is not None and index == len(matches) - 1):
+            block = block.rstrip()
         timestamps = ISO.findall(block)
         require(timestamps, "comment block is missing its creation timestamp")
         if numbered:
@@ -600,29 +621,38 @@ def ingest(directory, request_id, payload, *, source_ref, failure=None, reused_f
                     reason=state["requests"][request_id].get("error"))
 
 
+def _verify_payload_files(root, state):
+    """Verify original bytes and cached-parse fingerprints without changing either."""
+    total_bytes = 0
+    for sha, source in state["sources"].items():
+        require(re.fullmatch(r"[a-f0-9]{64}", sha) and source["sha256"] == sha
+                and source["path"] in ("payloads/" + sha + ".txt", "payloads/" + sha + ".json"),
+                "invalid source path/hash in checkpoint")
+        path = root / source["path"]
+        require(not path.is_symlink(), "source payload must not be a symlink")
+        data = path.read_bytes()
+        require(len(data) == source["bytes"] and digest(data) == sha, "source payload hash/length mismatch")
+        total_bytes += len(data)
+    for request in state["requests"].values():
+        if "payload_sha256" in request:
+            require(request["payload_sha256"] in state["sources"], "request points to missing source")
+        if request["state"] == "accepted":
+            require(digest(packed(request["parsed"])) == request["parsed_sha256"],
+                    "cached parse fingerprint differs from checkpoint")
+    return total_bytes
+
+
 def verify(directory):
     """Disk-only integrity/recovery receipt. Does not refetch or reload any result handle."""
     with _locked(directory) as root:
         state = _load(root)
-        total_bytes = 0
-        for sha, source in state["sources"].items():
-            require(re.fullmatch(r"[a-f0-9]{64}", sha) and source["sha256"] == sha
-                    and source["path"] in ("payloads/" + sha + ".txt", "payloads/" + sha + ".json"),
-                    "invalid source path/hash in checkpoint")
-            path = root / source["path"]
-            require(not path.is_symlink(), "source payload must not be a symlink")
-            data = path.read_bytes()
-            require(len(data) == source["bytes"] and digest(data) == sha, "source payload hash/length mismatch")
-            total_bytes += len(data)
+        total_bytes = _verify_payload_files(root, state)
         for request in state["requests"].values():
-            if "payload_sha256" in request:
-                require(request["payload_sha256"] in state["sources"], "request points to missing source")
             if request["state"] == "accepted":
                 source = state["sources"][request["payload_sha256"]]
                 data = (root / source["path"]).read_text(encoding="utf-8")
                 payload = data if source["format"] == "utf-8-text" else json.loads(data)
-                require(_parse(request, payload) == request["parsed"]
-                        and digest(packed(request["parsed"])) == request["parsed_sha256"],
+                require(_parse(request, payload) == request["parsed"],
                         "reparsed source differs from checkpoint")
         return dict(_view(state), verified=True, sources_verified=len(state["sources"]),
                     payload_bytes=total_bytes, checkpoint_path=str(root / "checkpoint.json"),
@@ -643,7 +673,7 @@ def upgrade_checkpoint(directory, *, from_commit, workflow_commit):
                         for h in state.get("upgrades", [])), "unrecorded upgrade pin")
             return dict(_view(state), upgraded=False)
         require(state["workflow_commit"] == from_commit, "checkpoint source pin does not match upgrade")
-        require(state["version"] in ("chai-collector-v1", VERSION), "unsupported checkpoint version")
+        require(state["version"] in ("chai-collector-v1", "chai-collector-v1.1", VERSION), "unsupported checkpoint version")
         original = (root / "checkpoint.json").read_bytes()
         require(digest(original) == checked["checkpoint_sha256"], "checkpoint changed during upgrade; retry")
         backup = root / ("checkpoint-before-upgrade-" + from_commit + ".json")
@@ -659,6 +689,77 @@ def upgrade_checkpoint(directory, *, from_commit, workflow_commit):
         state.update(workflow_commit=workflow_commit, version=VERSION)
         _save(root, state)
         return dict(_view(state), upgraded=True, backup_path=str(backup))
+
+
+def repair_comment_footers(directory, *, from_commit, workflow_commit):
+    """Explicit v1.1 -> v1.2 repair of accepted cached comments using original files.
+
+    Only removal of the observed final renderer suffix is allowed. Every other
+    parsed field, source byte and task remains unchanged. No Jira reads occur.
+    """
+    require(all(isinstance(pin, str) and re.fullmatch(r"[a-f0-9]{40}", pin)
+                for pin in (from_commit, workflow_commit)) and from_commit != workflow_commit,
+            "repair requires distinct exact old and new workflow SHAs")
+    with _locked(directory) as root:
+        state = _load(root)
+        already = state["workflow_commit"] == workflow_commit
+        require(state["workflow_commit"] == from_commit or already, "checkpoint source pin does not match repair")
+        require(state["version"] in ("chai-collector-v1.1", VERSION), "unsupported footer-repair version")
+        if already:
+            require(any(h.get("type") == "comment-footer-repair" and h["from_commit"] == from_commit
+                        and h["to_commit"] == workflow_commit for h in state.get("upgrades", [])),
+                    "unrecorded footer-repair pin")
+        _verify_payload_files(root, state)
+        original = (root / "checkpoint.json").read_bytes()
+        backup_name = "checkpoint-before-footer-repair-" + from_commit + ".json"
+        candidate, changes = deepcopy(state), []
+        for identifier, request in state["requests"].items():
+            if request["state"] != "accepted":
+                continue
+            source = state["sources"][request["payload_sha256"]]
+            raw = (root / source["path"]).read_text(encoding="utf-8")
+            payload = raw if source["format"] == "utf-8-text" else json.loads(raw)
+            parsed = _parse(request, payload)
+            old = request["parsed"]
+            if parsed == old:
+                continue
+            require(not already and request["operation"] == "comments" and parsed["comments"],
+                    "repair would change content beyond an accepted comment footer")
+            footer = _chai_comment_footer(text_value(payload), parsed["next_offset"], parsed["total"])
+            require(footer is not None, "changed comment has no verified renderer footer")
+            expected = deepcopy(old)
+            require(expected.get("comments") and
+                    expected["comments"][-1]["rendered_block"] ==
+                    parsed["comments"][-1]["rendered_block"] + footer.group(0),
+                    "cached comment differs by more than the exact renderer suffix")
+            expected["comments"][-1]["rendered_block"] = parsed["comments"][-1]["rendered_block"]
+            require(expected == parsed, "repair would change comment metadata or other bodies")
+            updated = candidate["requests"][identifier]
+            new_sha = digest(packed(parsed))
+            updated.setdefault("parsed_revisions", []).append({
+                "reason": "remove verified renderer continuation footer",
+                "previous_parsed_sha256": request["parsed_sha256"], "parsed_sha256": new_sha,
+                "footer_sha256": digest(footer.group(0).encode("utf-8")), "backup": backup_name})
+            updated.update(parsed=parsed, parsed_sha256=new_sha)
+            changes.append(identifier)
+        if already:
+            return dict(_view(state), repair_applied=False, repaired_request_ids=[], raw_payloads_changed=False,
+                        evidence_digest=digest(packed(state["sources"])))
+        backup = root / backup_name
+        if backup.exists():
+            require(not backup.is_symlink() and backup.read_bytes() == original, "footer-repair backup already differs")
+        else:
+            _atomic(backup, original)
+        candidate.setdefault("upgrades", []).append({
+            "type": "comment-footer-repair", "from_commit": from_commit, "to_commit": workflow_commit,
+            "from_version": state["version"], "to_version": VERSION, "at": now(),
+            "backup": backup_name, "backup_sha256": digest(original),
+            "repaired_request_ids": changes, "evidence_digest": digest(packed(state["sources"]))})
+        candidate.update(workflow_commit=workflow_commit, version=VERSION)
+        _save(root, candidate)
+        return dict(_view(candidate), repair_applied=True, repaired_request_ids=changes,
+                    backup_path=str(backup), backup_sha256=digest(original), raw_payloads_changed=False,
+                    evidence_digest=digest(packed(state["sources"])))
 
 
 def reuse_saved(directory, *, source_request_id, request_id):
@@ -717,7 +818,7 @@ def export_analysis(directory, *, batch_size=15):
                                  "remaining_reads": ["analyse retained context; finish missing sources and verify linked events"],
                                  "source_gaps": [], "next_phase": "context"} for r in rows]}
         seed = {"schema": "sprint-wrapup-checkpoint-v1", "manifest": manifest,
-                "workflow": {"rulesVersion": "pilot-v3.8.1", "commit": state["workflow_commit"]},
+                "workflow": {"rulesVersion": "pilot-v3.8.2", "commit": state["workflow_commit"]},
                 "ledger": {"sprint": {"start": selected["startDate"], "actual_close": selected["completeDate"]},
                            "collection_complete": False, "outcomes": []},
                 "source_checkpoint": None, "provenance": [{"collector_run": state["run_id"]}],
