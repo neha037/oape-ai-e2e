@@ -3,7 +3,14 @@
   "boardId": null,
   "sourceChannel": null,
   "outputChannel": null,
-  "sprintSelection": "latest-closed",
-  "selectedSprint": null,
+  "sprintSelection": "user-selected",
+  "selectedSprint": {
+    "id": null,
+    "name": null,
+    "state": "closed",
+    "originBoardId": null,
+    "startDate": null,
+    "completeDate": null
+  },
   "selectionRef": null
 }

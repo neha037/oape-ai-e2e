@@ -10,7 +10,7 @@ Load the pinned files together. Use the existing authenticated integrations and 
 
 The minimum for a new analysis preview is:
 
-1. Supplied private Jira site and board identity, with the intended source and future output channels.
+1. Supplied private Jira site and board identity. Discussion evidence is optional and depends on approved channel access.
 2. A valid requested selection: latest-closed with native pagination/ownership/ranking proof, or an explicitly user-selected closed sprint with its supplied metadata, window and authorised input reference.
 3. A known candidate ID and a consistent start/actual-completion window.
 4. A successful issue query for that candidate. Partial pages are collection progress; the completed report needs a terminal inventory receipt.
@@ -22,7 +22,7 @@ The five report sections are retrospective headings. They are distinct from Jira
 
 ## Validate the requested selection before review
 
-Choose sprintSelection first. The default latest-closed mode requires the proof below; explicit user-selected mode follows its own contract without a sprint-list request. Never silently change modes to repair a capability gap.
+Choose sprintSelection first. The manual default is user-selected and needs the supplied closed-sprint metadata. An explicit latest-closed run requires native page proof. Never silently change modes to repair a capability gap.
 
 ### Latest-closed mode
 
@@ -30,7 +30,7 @@ Run inspect_sprint_pages from the pinned controller on raw authenticated closed-
 
 The controller requires contiguous pages and a reconciled terminal isLast/total receipt, or a successful explicit empty offset page for an otherwise metadata-light native sequence. A short nonempty page alone is not terminal proof. Duplicate IDs, changed totals, skipped offsets and conflicting terminal metadata require repair/restart, not a completeness claim.
 
-It excludes known foreign-origin rows and selects the greatest timezone-aware actual completion among usable board-owned closed sprints, using numeric ID only to break a tie. Missing origin/start/actual-close metadata must be resolved by a supported authenticated source/adapter; preserve provenance and do not invent fields. The full-run default requires Verified selection.
+It excludes known foreign-origin rows and selects the greatest timezone-aware actual completion among usable board-owned closed sprints, using numeric ID only to break a tie. Missing origin/start/actual-close metadata must be resolved by a supported authenticated source; preserve provenance and do not invent fields. This mode requires Verified selection.
 
 Required integration contract: authenticated GET /rest/agile/1.0/board/{boardId}/sprint with state=closed, startAt and maxResults, or an exposed equivalent retaining the raw offset/terminal receipts. The route describes the source operation, not a credential exchange or permission grant. A flattened native helper without these controls/receipts is insufficient. If no supported equivalent exists, return a compact integration gap before collecting all issues; identify the missing operation/fields for maintainers. Do not use browser cookies, unauthenticated fetches or a previous run's proof.
 
@@ -40,7 +40,7 @@ A verified sprint must have consistent identity, closed state, ownership, start 
 
 An explicit user-selected request supplies closed sprint ID/name, board, start, actual completion and selection_ref. Call inspect_selection on sprint_selection=user-selected and user_selected_sprint in native field names. Successful user_selected status validates the supplied shape/window, not latest ranking or independent board ownership. Label the report User-selected historical sprint. This is a valid completed scoped run after the remaining gates pass; no native closed-sprint pages are required.
 
-For an attached inventory and diagnostic/canonical checkpoint, use scripts/resume_checkpoint.py. Open the real files, project their records losslessly into its documented inventory schema, and call prepare_resume. The exclusion receipts must prove identical sprint scope, all-seen exclusions and a successful empty final query. An older source pin is retained as provenance; use the currently loaded pin for this run. Reject mismatched site/board/sprint or out-of-inventory reviews. Missing rows become Not started; never force an expected count.
+For an attached inventory and diagnostic/canonical checkpoint, use scripts/resume_checkpoint.py. Open the real files, project their records losslessly into its documented inventory schema, and call prepare_resume. The receipts must prove identical sprint scope and either cumulative all-seen key exclusions through a successful empty query or native cursor continuity through an explicit terminal page. An older source pin is retained as provenance; use the currently loaded pin for this run. Reject mismatched site/board/sprint or out-of-inventory reviews. Missing rows become Not started; never force an expected count.
 
 Retain imported completed assessments and Limited states. Reviewed diagnostic rows' advisory caveats remain advisory_limits; required Limited gaps remain source_gaps. Retained scope labels are not independent verification: targeted contradictory evidence may reopen the affected record. No recoveryOpen marker is required. Unknown or ambiguous eligible outcome kinds remain in classification_queue; classify them from saved source evidence with apply_classifications and a recorded reason. They block final output until resolved. Archive excluded/context records rather than losing them, and preserve original source data. Active review state is authoritative over old progress prose.
 
@@ -67,7 +67,7 @@ Attempt the full accessible sprint issue query across projects, including unfini
 
 Prefer a provider continuation token or offset tied to the unchanged base query. Do not treat a range such as `key > LAST_KEY` or `key < LAST_KEY` as a safe cross-project continuation just because results use `ORDER BY key`. A successful empty range query does not establish that the original cross-project population is exhausted.
 
-When native paging is unavailable but the authenticated query supports set exclusions, keep the original base predicate and query for records not yet seen: add an `id NOT IN (...)` clause using all saved numeric issue IDs, or `key NOT IN (...)` using all saved canonical keys if IDs are unavailable. Build the exclusions from retained records, preferably in Python, instead of manually reconstructing the list. Preserve the base scope and ordering, deduplicate every batch, and continue until a successful empty result for the same base predicate with all seen records excluded. These are schematic clauses; populate them through the provider's supported JQL input.
+When native paging is unavailable, preserve the base sprint predicate and `ORDER BY key ASC`. Add a `key NOT IN (...)` clause using all retained canonical keys. Build the exclusions from saved records and continue until Jira returns a successful empty result for the same base predicate with all seen keys excluded. Retain each actual query and returned key list for reconciliation.
 
 If a query-length limit, truncation, repeated records, no progress or a failed read prevents that sequence, label coverage Partial or Unknown. Never substitute an empty key-range query for a terminal native page or validated exclusion query.
 
@@ -136,7 +136,7 @@ When all accessible work finishes but required sources remain unavailable, the c
 
 Current-head checks and a bounded PR timeline remain insufficient for historical checks across all commits. Describe only the specific dated event that was verified.
 
-Search the private discussion source with its supported filters. Fetch linked thread content where available and authorised. No hits with unknown coverage/freshness means no usable evidence was returned, not that no discussions occurred. Missing message timestamps or permalinks makes a hit a discovery lead, not a publishable dated finding.
+Search an authorised discussion source when configured, using its supported filters. Fetch linked thread content where available and authorised. Record excluded sources, unavailable coverage or unknown freshness. A discussion finding needs an individual message timestamp and permalink. Dated Jira comments and PR reviews can supply documented lessons independently.
 
 Retain a compact evidence record for each finding: finding ID, rule/section, label, claim, source IDs/links, event times, supporting fields/text, retrieved-at time and qualifications. Keep raw private content and generated artifacts out of repository commits.
 

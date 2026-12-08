@@ -17,23 +17,13 @@ Load these relative to this entrypoint at the same exact repository commit:
 
 Execute the three trusted helper sources in an approved Python analysis namespace. These are pure helpers: source fetching, attachment access, persistence and publication are host operations. Report actual unavailable execution/read capabilities; never invent helper results.
 
-Obtain Jira site, board, source-channel and future output-channel inputs privately. These inputs grant no access and do not establish stored settings. The current conversation is the preview destination. Omit the roundup and audit appendix unless requested.
-
-## Hosted collection when requested
-
-For Chai's integration-to-Python path, use the separate
-[collection entrypoint](chai-collection-pilot.md), ../CHAI_COLLECTOR.md and
-../scripts/chai_collect.py at this same pin. It supports user-selected mode.
-Its original payloads and inventory/analysis-seed exports can supply this
-analysis workflow through the existing checkpoint mapper. Source collection
-does not mark issues Reviewed. A bounded collection/resume test must not
-continue into retrospective generation unless explicitly requested.
+Obtain the Jira site and board privately. Use the persona's authenticated Jira and repository reads for collection. The current conversation is the preview destination. Use a source channel only when configured and accessible. Omit the roundup and audit appendix unless requested.
 
 ## Choose the requested selection mode first
 
-Default `sprintSelection=latest-closed`: follow `inspect_sprint_pages(board_id, pages)` using actual authenticated offset pages until terminal proof, ownership and actual-close ranking are verified. Preserve raw startAt/values and isLast/total or an evidenced empty offset page. Advance by returned rows. A flattened listing is a capability gap in this mode.
+Manual default `sprintSelection=user-selected`: use the supplied closed-sprint ID, name, origin board, timezone-aware start and actual completion, and the current authorised input reference. Populate `manifest.sprint_selection="user-selected"`, `user_selected_sprint={id,name,state:"closed",originBoardId,startDate,completeDate}` and `selection_ref`. Call `inspect_selection(manifest)`. Its successful status is `user_selected` with `latest_verified=false`. Start issue collection/import directly. Label the report “User-selected historical sprint” and keep the supplied provenance. Reconcile contradictory metadata before review.
 
-Explicit `sprintSelection=user-selected`: use the user's closed-sprint ID, name, supplied board, timezone-aware start and actual completion, and the current authorised input reference. Populate `manifest.sprint_selection="user-selected"`, `user_selected_sprint={id,name,state:"closed",originBoardId,startDate,completeDate}` and `selection_ref`. Call `inspect_selection(manifest)`. Its successful status is `user_selected` with `latest_verified=false`. Start issue collection/import directly; no closed-sprint listing or latest-ranking proof is required. Label the report “User-selected historical sprint”; never claim latest selection or independently verified ownership. Contradictory metadata needs reconciliation, not fabricated native pages.
+Explicit `sprintSelection=latest-closed`: follow `inspect_sprint_pages(board_id, pages)` using actual authenticated offset pages until terminal proof, ownership and actual-close ranking are verified. Preserve raw startAt/values and isLast/total or an evidenced empty offset page. Advance by returned rows. A flattened listing is a capability gap in this mode.
 
 Both modes fix the reporting window and require complete visible issue collection, completed accessible review and exact-draft validation. Missing selection-specific requirements cannot be repaired by silently changing modes.
 
@@ -63,7 +53,7 @@ prepared = prepare_resume(
 
 Field names in the download may differ from this projection. Inspect them and extract the existing records/queries programmatically, including keys from retained issue URLs if needed. Do not manually reconstruct a whole inventory, invent a successful read, replace a missing empty reply with a guessed receipt, or use another account's record count as proof.
 
-The mapper verifies site/board/sprint, all-seen key exclusions, final empty-query evidence, unique keys/projects and checkpoint scope. Null numeric issue IDs are supported. Missing inventory reviews become Not started. Keep source-limited reviews terminal until the source/access condition changes; an actual newly discovered required accessible read reopens only the affected issue.
+The mapper verifies site/board/sprint, unique keys/projects, checkpoint scope and terminal inventory evidence. Retain cumulative key exclusions through the empty query. For proven native cursor receipts, set `inventory["pagination"]="native-cursor"` and preserve each receipt's `next_page_token_in`, `next_page_token_out` and `is_last`. Null numeric issue IDs are supported. Missing inventory reviews become Not started. Keep source-limited reviews terminal until the source/access condition changes; an actual newly discovered required accessible read reopens only the affected issue.
 
 Inspect `mapping_receipt` and reconcile counts before continuing. Imported Reviewed rows retain advisory caveats separately; Limited rows retain required source gaps. Raw imported evidence remains in `source_checkpoint`. No `recoveryOpen` field or invented marker is required.
 
@@ -73,7 +63,7 @@ The returned `manifest` and `ledger` are the active run state. Reuse imported as
 
 ## Drive collection and all remaining batches
 
-For a new collection, use native issue pagination or cumulative all-seen ID/key exclusions through an actual terminal result. Include all visible sprint-associated projects/statuses. Never use key-range cutoffs.
+For a new collection, use native issue pagination or cumulative all-seen key exclusions through an actual terminal result. Include all visible sprint-associated projects/statuses. Never use key-range cutoffs.
 
 Call `plan_run(manifest)`. Follow every returned action:
 - `fetch_sprint_page`: fetch the requested page in latest-closed mode.
@@ -89,11 +79,11 @@ Work breadth first across projects: context/full supported comments/source links
 
 Update review states, remaining reads, source gaps and the full outcome ledger after every batch. The count of imported completed issues is not new work. Review every remaining accessible issue, including those producing no report finding.
 
-For imported runs, checkpoint with `export_checkpoint(prepared)` after updating `prepared["manifest"]` and `prepared["ledger"]`. Save the returned JSON through supported private host attachment/storage and record the real reference; returning a Python object is not persistence. Preserve the entire current inventory, reviews, evidence, classification and archived records. Reopen the saved artifact when supported. Expiring downloads/manual uploads do not prove unattended recovery. Native latest-closed manifests retain their page proof through supported host checkpointing.
+Save progress after every batch through supported private host storage and record the retrievable reference. Preserve the entire inventory, reviews, evidence, classifications and archived records. For imported runs, update `prepared["manifest"]` and `prepared["ledger"]` and save `export_checkpoint(prepared)`. Preserve native page proof for latest-closed. Reopen the saved state when supported.
 
-Continue while required accessible work remains. Only an observed host/provider limit justifies a stop; record its kind, reason and evidence_ref. A saved old stop is history, not a reason to stop the resumed invocation again. Do not invent a runtime limit. Multi-invocation automatic continuation requires host support.
+Continue while required accessible work remains. Only an observed host/provider limit justifies a stop; record its kind, reason and evidence_ref. When resuming from a reopened host checkpoint, retain the previous stop in history and clear it from the active manifest before planning. Record any new stop with its own evidence. Multi-invocation automatic continuation requires host support.
 
-Attempt the configured discussion scan once, retaining message-level dated citations or its coverage limitation. It does not restart completed issue work.
+If an accessible discussion channel is configured, scan it once and retain message-level dated citations or the coverage limitation. Record excluded or unavailable discussion sources in the coverage note. Jira comments and PR review threads can support lessons with dated, direct evidence.
 
 ## Validate and render
 
