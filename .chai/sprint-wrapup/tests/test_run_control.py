@@ -248,6 +248,64 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual(result["next_action"], "validate_report")
         self.assertFalse(result["may_render_report"])
 
+    def test_stale_ledger_window_cannot_hide_in_sprint_outcome(self):
+        draft = report()
+        selected = sprint()
+        ledger = {
+            "sprint": {"start": selected["startDate"], "actual_close": selected["completeDate"]},
+            "collection_complete": True,
+            "outcomes": [{
+                "id": "proposal", "kind": "proposal_merge", "verified": True,
+                "event_at": "2031-01-10T12:00:00Z", "source_url": "https://example.invalid/pull/1",
+            }],
+        }
+
+        for mode in ("latest-closed", "user-selected"):
+            data = manifest()
+            if mode == "user-selected":
+                data.update(sprint_selection=mode, user_selected_sprint=selected, selection_ref="message:selection")
+            with self.subTest(mode=mode, window="selected"):
+                checked = COVERAGE.validate_report(ledger, draft)
+                self.assertEqual(checked["missing_outcomes"][0]["id"], "proposal")
+                self.assertEqual(CONTROL.plan_run(data, draft, checked)["next_action"], "repair_report")
+
+            for field, stale in (
+                ("start", "2031-01-11T00:00:00Z"),
+                ("actual_close", "2031-01-09T12:00:00Z"),
+            ):
+                with self.subTest(mode=mode, stale_boundary=field):
+                    wrong_ledger = dict(ledger, sprint={**ledger["sprint"], field: stale})
+                    checked = COVERAGE.validate_report(wrong_ledger, draft)
+                    self.assertEqual(checked["status"], "pass")
+                    self.assertEqual(checked["excluded_outcomes"][0]["id"], "proposal")
+                    decision = CONTROL.plan_run(data, draft, checked)
+                    self.assertEqual(decision["next_action"], "reconcile_coverage")
+                    self.assertFalse(decision["may_render_report"])
+
+    def test_validation_requires_a_usable_window_in_the_receipt(self):
+        draft = report()
+        checked = coverage(draft)
+        checked.pop("sprint_window", None)
+        decision = CONTROL.plan_run(manifest(), draft, checked)
+        self.assertEqual(decision["next_action"], "validate_report")
+        self.assertFalse(decision["may_render_report"])
+
+        for invalid_window in ("yesterday", {}, {"start": "2031-01-01T00:00:00",
+                                                "actual_close": "2031-01-14T12:00:00Z"}):
+            with self.subTest(window=invalid_window):
+                decision = CONTROL.plan_run(manifest(), draft, dict(checked, sprint_window=invalid_window))
+                self.assertEqual(decision["next_action"], "reconcile_coverage")
+                self.assertFalse(decision["may_render_report"])
+
+    def test_validation_window_accepts_equivalent_timezone_offsets(self):
+        draft = report()
+        checked = COVERAGE.validate_report({
+            "sprint": {"start": "2030-12-31T19:00:00-05:00", "actual_close": "2031-01-14T17:30:00+05:30"},
+            "collection_complete": True,
+            "outcomes": [],
+        }, draft)
+        self.assertTrue(CONTROL.plan_run(manifest(), draft, checked)["may_render_report"])
+
     def test_invalid_report_returns_to_repair(self):
         text = "Missing retrospective sections."
         result = CONTROL.plan_run(manifest(), text, coverage(text))

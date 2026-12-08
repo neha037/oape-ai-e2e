@@ -144,6 +144,7 @@ def validate_report(ledger, report_text):
     except (TypeError, ValueError) as error:
         result["input_errors"].append("invalid sprint window: " + str(error))
         return result
+    result["sprint_window"] = {"start": start.isoformat(), "actual_close": close.isoformat()}
     outcomes = ledger.get("outcomes")
     if not isinstance(outcomes, list):
         result["input_errors"].append("outcomes must be a list")

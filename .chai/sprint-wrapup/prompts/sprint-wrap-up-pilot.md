@@ -97,7 +97,7 @@ Attempt the configured discussion scan once, retaining message-level dated citat
 
 ## Validate and render
 
-Use the controller's collection_complete result. Required unavailable sources keep it false after accessible work finishes. Run `validate_report(ledger, report_text)` on every scoped candidate before narrative selection, then `plan_run(manifest, report_text, coverage)`. Revalidate after editing the draft.
+Use the controller's collection_complete result. Required unavailable sources keep it false after accessible work finishes. Build the ledger before selecting findings. Use the selected sprint's start and actual completion timestamps for the ledger window. Run `validate_report(ledger, report_text)` on the exact draft and pass its result to `plan_run(manifest, report_text, coverage)`. Revalidate after editing the draft or correcting the ledger window.
 
 No Pending/Not started work or unresolved classification may be concealed by a finished-looking report. A ready result can be complete_with_source_limits; keep those limits visible. The validator checks supplied-record placement, not undiscovered work or semantic truth.
 

@@ -289,6 +289,21 @@ def plan_run(manifest, report_text=None, coverage=None):
     if coverage["status"] == "fail":
         return decision("repair_report", "fix the validator's missing outcomes/headings or invalid inputs",
                         coverage=coverage, **common)
+    window = coverage.get("sprint_window")
+    if window is None:
+        return decision("validate_report", "validation is missing its sprint window; rerun the pinned validator", **common)
+    selected = proof["selected"]
+    try:
+        same_window = (
+            isinstance(window, dict)
+            and _instant(window.get("start")) == _instant(selected["startDate"])
+            and _instant(window.get("actual_close")) == _instant(selected["completeDate"])
+        )
+    except ValueError:
+        same_window = False
+    if not same_window:
+        return decision("reconcile_coverage", "set the ledger to the selected sprint start and actual close, then revalidate",
+                        **common)
     if coverage.get("collection_complete") is not (limited == 0):
         return decision("reconcile_coverage", "derive collection_complete from the finished run manifest", **common)
     if coverage.get("unverified_candidates") and limited == 0:
