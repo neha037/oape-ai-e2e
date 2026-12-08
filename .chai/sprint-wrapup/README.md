@@ -1,48 +1,26 @@
 # Chai sprint wrap-up
 
-Chai reads the issues and linked evidence for a closed sprint through approved
-integrations. It prepares a private, five-section retrospective with dated
-sources and a short coverage note. The Python helpers track review, reconcile
-saved checkpoints, and validate the draft.
+Chai reads issues and linked evidence for a closed sprint through approved integrations. It prepares a private, five-section retrospective with dated citations and a short coverage note.
 
 ## Run a private preview
 
-1. In the private channel served by Chai, ask for a sprint wrap-up using
-   [the manual prompt](prompts/sprint-wrap-up-pilot.md) from the open PR or
-   reviewed default branch. Give the exact commit SHA. Chai loads the config,
-   rules, template and three helpers at that commit.
-2. Supply the Jira site, board, closed sprint ID and name, start and actual
-   completion with time zones. Chai can use the private request as the
-   selection reference. Use [runtime.example.json](runtime.example.json) for
-   field names. Supply a discussion channel only if the persona can read it.
-3. Review the five sections and coverage note. Chai reconciles the visible
-   issue inventory across projects and finishes accessible review before
-   rendering. Review counts and material source limits are available in the
-   private audit.
+1. In the private channel served by Chai, use [the manual prompt](prompts/sprint-wrap-up-pilot.md) from the open PR or reviewed default branch. Give the exact commit SHA. Chai loads the config, rules, template and all three helpers from that same pin.
+2. Supply the Jira site, origin board, closed sprint ID and name, start and actual completion with time zones. Chai can use the private request as the selection reference. See [runtime.example.json](runtime.example.json). Add a discussion source only if the persona has approved access.
+3. Review the five sections and coverage note. A full preview requires terminal issue-query evidence, finished accessible review across projects and a validated exact draft.
 
-User-selected is the manual default. The optional latest-closed mode requires
-native sprint pages with terminal proof and verified board ownership. The
-current test persona can use the supplied closed-sprint window.
+User-selected is the manual default. Request latest-closed explicitly when the persona exposes native sprint pages with terminal proof and board ownership. Both modes preserve the selected sprint window for the run.
 
 ## Resume a private preview
 
-If a run stops, resume in the same private thread from the saved checkpoint
-reference. For a user-selected sprint, you can also attach the inventory and
-checkpoint files in a new private thread. The
-[checkpoint helper](scripts/resume_checkpoint.py) validates scope and inventory
-receipts before restoring review. Latest-closed runs retain their native page
-proof in the host checkpoint. A manual pilot finished after a same-thread
-resume. Unattended recovery still needs a hosted test.
+Reopen the saved private checkpoint, or supply the inventory and diagnostic or canonical checkpoint files for an explicit user-selected sprint in another authorised private thread. The [checkpoint helper](scripts/resume_checkpoint.py) checks scope and inventory receipts before restoring review. Latest-closed continuation also needs its original sprint-page proof. A manual pilot finished after a same-thread resume. Unattended recovery needs separate hosted validation.
 
-## Scheduling follow-up
+## Handoff to Chai maintainers
 
-After peer review and a default-branch merge, give the Chai maintainers the
-merged SHA and [entrypoint path](prompts/sprint-wrap-up-pilot.md) for a private
-**Run Now** test. For a recurring task, confirm an authoritative sprint-close
-input with the origin board ID, sprint ID, start and actual completion. Verify
-the destination permissions, one report per site/board/sprint, and a visible
-failure alert when review or validation cannot finish. Enable recurring
-delivery after those checks pass.
+After peer review and merge to the default branch, share the merged SHA, [entrypoint](prompts/sprint-wrap-up-pilot.md) and dependency paths with Chai maintainers in the private onboarding thread. Configure and test **Run Now** in the authorised private test channel first. Verify that the task loads all seven files at the same revision and completes the review and draft gate.
+
+For recurring delivery, verify that Chai can bind Jira's Sprint completed event to the task. The trigger needs to supply the Jira site, origin board ID, sprint ID and name, start and actual closure. Test that binding privately. A calendar can prompt a check for closure, and Jira must establish the actual close.
+
+Configure the destination and posting in the Chai task. Preview inputs stay private. Test replay of the same site, board and sprint and verify that it produces at most one report. Verify that unfinished review or failed validation produces a visible private alert and preserves retrievable progress when supported. Enable delivery after the trigger, destination and failure checks pass.
 
 ## Tests
 
@@ -50,5 +28,4 @@ delivery after those checks pass.
 python3 -B -m unittest discover -s .chai/sprint-wrapup/tests -v
 ```
 
-The tests use fictional data. Keep real runtime inputs, source evidence and
-checkpoints in private storage.
+Test data is fictional. Use private storage for runtime values, source evidence and checkpoints.

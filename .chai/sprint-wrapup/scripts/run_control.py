@@ -1,29 +1,29 @@
-"""Offline page-proof and work-queue controller for pilot-v3.8.2.
+"""Offline page-proof and work-queue controller for pilot-v3.9.
 
-No network, filesystem or publishing operations occur here.
+Load validate_report.py and resume_checkpoint.py first in the same namespace.
+The helpers require no network, filesystem or publishing operations.
 
 inspect_sprint_pages(board_id, pages):
   pages are raw authenticated Jira page objects with startAt, values and
   isLast and/or total. A successful explicit empty offset page also ends an
   otherwise metadata-light sequence. Never invent response fields.
 
-plan_run(manifest, report_text=None, coverage=None):
-  board_id; sprint_selection defaults to latest-closed with sprint_pages.
+plan_run(manifest, report_text=None, *, ledger=None):
+  jira_site, board_id; sprint_selection defaults to latest-closed with sprint_pages.
   user-selected instead needs user_selected_sprint and selection_ref.
   classification_queue (optional) retains ambiguous imported outcome records.
   inventory_complete: bool, inventory_ref: actual retained result reference
-  inventory_sprint_id, inventory: [{key, project}]
+  inventory_sprint_id, inventory: [{key, project}], inventory_receipts
+  inventory_pagination: key-exclusions (default) or native-cursor
   reviews: [{key, state, evidence_refs: [ref], remaining_reads: [description],
              source_gaps: [actual unavailable-read description], next_phase?: context/events/claims}]
   stop (optional): {kind, reason, evidence_ref}; actual provider/host evidence
+  The final call checks the active ledger and validates the exact draft.
   Only a ready result permits the completed report. Checkpoint after each batch.
 """
 
-from collections import Counter, deque
-from datetime import datetime
-import hashlib
+from collections import deque
 
-STATES = ("Reviewed to scope", "Limited by unavailable evidence", "Pending", "Not started")
 PAGE_CONTRACT = (
     "Authenticated closed-sprint listing with a supported startAt parameter, "
     "raw startAt/values and terminal isLast/total or a successful empty offset "
@@ -33,15 +33,6 @@ PAGE_CONTRACT = (
 
 def _integer(value):
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
-
-
-def _instant(value):
-    if not isinstance(value, str):
-        raise ValueError("missing timestamp")
-    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if result.utcoffset() is None:
-        raise ValueError("timestamp needs an explicit timezone")
-    return result
 
 
 def inspect_sprint_pages(board_id, pages):
@@ -55,7 +46,7 @@ def inspect_sprint_pages(board_id, pages):
     rows = []
     known_total = None
     terminal = False
-    for index, wrapped in enumerate(pages):
+    for wrapped in pages:
         page = wrapped.get("data", wrapped) if isinstance(wrapped, dict) else wrapped
         if terminal:
             return result("invalid", "pages were supplied after a terminal receipt")
@@ -114,7 +105,7 @@ def inspect_sprint_pages(board_id, pages):
             foreign += 1
             continue
         try:
-            start, close = _instant(row.get("startDate")), _instant(row.get("completeDate"))
+            start, close = parse_instant(row.get("startDate")), parse_instant(row.get("completeDate"))
             if close < start:
                 raise ValueError("completion precedes start")
             numeric_id = int(row["id"])
@@ -159,7 +150,7 @@ def inspect_selection(manifest):
             or not isinstance(row.get("name"), str) or not row["name"].strip()):
         return {"status": "invalid", "reason": "user selection needs a closed sprint ID/name and matching supplied board"}
     try:
-        if _instant(row.get("completeDate")) < _instant(row.get("startDate")):
+        if parse_instant(row.get("completeDate")) < parse_instant(row.get("startDate")):
             raise ValueError("completion precedes start")
     except (TypeError, ValueError) as error:
         return {"status": "invalid", "reason": "invalid user-selected window: " + str(error)}
@@ -186,7 +177,7 @@ def _balanced(rows):
     return ordered
 
 
-def plan_run(manifest, report_text=None, coverage=None):
+def plan_run(manifest, report_text=None, *, ledger=None):
     """Return the next work, checkpoint or ready decision from actual run data."""
     def decision(action, reason, **extra):
         output = dict(next_action=action, reason=reason, may_render_report=False, **extra)
@@ -208,21 +199,26 @@ def plan_run(manifest, report_text=None, coverage=None):
     if proof["status"] not in ("verified", "user_selected"):
         action = "capability_gap" if proof["status"] == "blocked" else "invalid"
         return decision(action, proof["reason"], selection=proof, required_contract=proof.get("contract", "explicit closed-sprint selection and dated input reference"))
-    if manifest.get("inventory_complete") is not True:
-        return decision("collect_inventory", "finish the visible cross-project issue query", selection=proof)
-    if (str(manifest.get("inventory_sprint_id")) != str(proof["selected"]["id"])
-            or not isinstance(manifest.get("inventory_ref"), str) or not manifest["inventory_ref"].strip()):
-        return decision("invalid", "inventory must reference this selected sprint and a retained terminal-query receipt")
-    inventory, reviews = manifest.get("inventory"), manifest.get("reviews", [])
-    if not isinstance(inventory, list) or not isinstance(reviews, list):
-        return decision("invalid", "inventory and reviews must be lists")
-    keys = set()
-    for row in inventory:
-        if (not isinstance(row, dict) or not isinstance(row.get("key"), str) or not row["key"].strip()
-                or not isinstance(row.get("project"), str) or not row["project"].strip()
-                or row["key"] in keys):
-            return decision("invalid", "inventory keys/projects must be present and unique")
-        keys.add(row["key"])
+    receipts = manifest.get("inventory_receipts")
+    if manifest.get("inventory_complete") is not True or receipts is None or receipts == []:
+        return decision("collect_inventory", "finish the cross-project inventory and retain its pagination receipts",
+                        selection=proof)
+    if not isinstance(manifest.get("inventory_ref"), str) or not manifest["inventory_ref"].strip():
+        return decision("invalid", "inventory needs a retained source reference")
+    try:
+        site, board, sprint, inventory = validate_inventory({
+            "jira_site": manifest.get("jira_site"), "board_id": manifest["board_id"],
+            "sprint_id": manifest.get("inventory_sprint_id"), "issues": manifest.get("inventory"),
+            "receipts": receipts, "pagination": manifest.get("inventory_pagination", "key-exclusions"),
+        })
+        if sprint != int(proof["selected"]["id"]):
+            return decision("invalid", "inventory belongs to a different sprint")
+    except (TypeError, ValueError) as error:
+        return decision("invalid", str(error), selection=proof)
+    reviews = manifest.get("reviews", [])
+    if not isinstance(reviews, list):
+        return decision("invalid", "reviews must be a list")
+    keys = {row["key"] for row in inventory}
     by_key = {}
     for row in reviews:
         if not isinstance(row, dict) or not isinstance(row.get("key"), str) or row.get("key") not in keys or row["key"] in by_key:
@@ -244,11 +240,11 @@ def plan_run(manifest, report_text=None, coverage=None):
             return decision("invalid", "Pending next_phase must be context, events or claims")
         by_key[row["key"]] = row
     work = []
-    counts = Counter({state: 0 for state in STATES})
+    counts = review_counts(reviews)
+    counts[STATES[3]] += len(inventory) - len(by_key)
     for item in inventory:
         row = by_key.get(item["key"], {"key": item["key"], "state": STATES[3],
                                      "remaining_reads": ["inspect context, full supported comments and source links"]})
-        counts[row["state"]] += 1
         if row["state"] in STATES[2:]:
             work.append(dict(key=item["key"], project=item["project"], state=row["state"],
                              phase="context" if row["state"] == STATES[3] else row.get("next_phase", "context"),
@@ -279,40 +275,34 @@ def plan_run(manifest, report_text=None, coverage=None):
         return decision("draft_report", "accessible scope is finished; draft all supported outcomes", **common)
     if not isinstance(report_text, str):
         return decision("invalid", "report_text must be a string")
-    if coverage is None:
-        return decision("validate_report", "run the pinned section validator on this exact draft", **common)
-    if not isinstance(coverage, dict) or coverage.get("status") not in ("pass", "partial", "fail"):
-        return decision("invalid", "coverage must be the actual validate_report result")
-    digest = hashlib.sha256(report_text.encode("utf-8")).hexdigest()
-    if coverage.get("report_sha256") != digest:
-        return decision("validate_report", "draft changed or validation result lacks its report fingerprint", **common)
+    if ledger is None:
+        return decision("validate_report", "supply the active ledger to validate this exact draft", **common)
+    selected = proof["selected"]
+    window = ledger.get("sprint") if isinstance(ledger, dict) else None
+    try:
+        same_scope = (
+            isinstance(window, dict)
+            and _resume_site(window.get("jira_site")) == site
+            and _resume_number(window.get("board_id")) == board
+            and _resume_number(window.get("sprint_id")) == sprint
+            and parse_instant(window.get("start")) == parse_instant(selected["startDate"])
+            and parse_instant(window.get("actual_close")) == parse_instant(selected["completeDate"])
+        )
+    except ValueError:
+        same_scope = False
+    if not same_scope:
+        return decision("reconcile_coverage", "ledger must match the selected Jira site, board, sprint and actual window",
+                        **common)
+    if ledger.get("collection_complete") is not (limited == 0):
+        return decision("reconcile_coverage", "derive collection_complete from the finished run manifest", **common)
+    coverage = validate_report(ledger, report_text)
     if coverage["status"] == "fail":
         return decision("repair_report", "fix the validator's missing outcomes/headings or invalid inputs",
                         coverage=coverage, **common)
-    window = coverage.get("sprint_window")
-    if window is None:
-        return decision("validate_report", "validation is missing its sprint window; rerun the pinned validator", **common)
-    selected = proof["selected"]
-    try:
-        same_window = (
-            isinstance(window, dict)
-            and _instant(window.get("start")) == _instant(selected["startDate"])
-            and _instant(window.get("actual_close")) == _instant(selected["completeDate"])
-        )
-    except ValueError:
-        same_window = False
-    if not same_window:
-        return decision("reconcile_coverage", "set the ledger to the selected sprint start and actual close, then revalidate",
-                        **common)
-    if coverage.get("collection_complete") is not (limited == 0):
-        return decision("reconcile_coverage", "derive collection_complete from the finished run manifest", **common)
     if coverage.get("unverified_candidates") and limited == 0:
         return decision("reconcile_reviews", "unverified required candidates need source gaps or more review", **common)
-    if coverage["status"] == "pass" and limited:
-        return decision("reconcile_coverage", "required source gaps cannot produce a full-collection Pass", **common)
-    if coverage["status"] == "partial" and limited == 0:
-        return decision("reconcile_coverage", "unexplained partial validation needs reconciliation", **common)
-    ready = decision("ready", "all accessible required work finished and this draft was validated", **common)
+    ready = decision("ready", "all accessible required work finished and this draft was validated",
+                     coverage=coverage, **common)
     ready.update(may_render_report=True,
                  completion="complete_with_source_limits" if limited else "complete")
     return ready

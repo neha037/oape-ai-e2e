@@ -1,8 +1,7 @@
-"""Pure checkpoint mapping for pilot-v3.8.2; no I/O, network or publication.
+"""Pure inventory validation and checkpoint mapping.
 
-prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
-               checkpoint_ref, workflow_commit):
-  inventory is a lossless projection of an opened private inventory attachment:
+validate_inventory(inventory):
+  inventory is a lossless projection of an opened inventory or live results:
     jira_site, board_id, sprint_id
     issues: [{key, project, id?: null or source numeric ID}]
     receipts: [{jql, keys: actual returned keys, success: true,
@@ -10,8 +9,10 @@ prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
   Receipts preserve base sprint scope and ASC order. Default key-exclusions ends
   in an evidenced empty query. pagination=native-cursor instead validates token
   continuity and explicit is_last, with next_page_token_in/out on each receipt.
-  Project records
-  from the attachment in Python; do not invent missing fields or receipts.
+  Return (site, board_id, sprint_id, issues); invalid input raises an error.
+
+prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
+               checkpoint_ref, workflow_commit):
   checkpoint is the diagnostic checkpoint-v1 or this module's canonical export.
   A diagnostic workflow pin may differ: preserve its provenance and use the
   supplied loaded workflow_commit for this run. Never require recoveryOpen.
@@ -27,21 +28,14 @@ export_checkpoint(prepared):
   Returning this object alone is not proof of persistence or fresh-thread recovery.
 """
 
-from collections import Counter
 from copy import deepcopy
-from datetime import datetime
 import re
 from urllib.parse import urlsplit
 
-VERSION = "pilot-v3.8.2"
+VERSION = "pilot-v3.9"
 SCHEMA = "sprint-wrapup-checkpoint-v1"
 DIAGNOSTIC_SCHEMA = "oape-standalone-sprint-diagnostic-checkpoint-v1"
 STATES = ("Reviewed to scope", "Limited by unavailable evidence", "Pending", "Not started")
-CANONICAL_KINDS = {
-    "proposal_merge", "design_approval", "implementation_merge", "release",
-    "documented_improvement", "validation_success", "setback", "validation_failure",
-    "blocker_report", "lesson", "decision", "recorded_action",
-}
 ALIASES = {
     "follow_up_pr_opened": "recorded_action",
     "corrective_ci_config_merge": "documented_improvement",
@@ -74,18 +68,11 @@ def _resume_number(value):
     return int(value)
 
 
-def _resume_time(value):
-    _resume_require(isinstance(value, str), "timestamp must be a timezone-aware string")
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    _resume_require(parsed.utcoffset() is not None, "timestamp must include timezone")
-    return parsed
-
-
 def _resume_site(value):
     _resume_require(_resume_text(value), "jira_site is required")
     parsed = urlsplit(value)
     _resume_require(parsed.scheme == "https" and parsed.hostname
-                    and not parsed.username and not parsed.password
+                    and parsed.username is None and parsed.password is None
                     and not parsed.query and not parsed.fragment
                     and parsed.path in ("", "/"), "jira_site must be an HTTPS site origin")
     return "https://" + parsed.netloc.lower()
@@ -94,10 +81,10 @@ def _resume_site(value):
 def _resume_strings(value, name):
     _resume_require(isinstance(value, list) and all(_resume_text(v) for v in value),
                     name + " must be a list of nonempty strings")
-    return deepcopy(value)
 
 
-def _resume_inventory(inventory):
+def validate_inventory(inventory):
+    """Reconcile a fresh or retained inventory against actual Jira page receipts."""
     _resume_require(isinstance(inventory, dict), "inventory must be a projected JSON object")
     site = _resume_site(inventory.get("jira_site"))
     board = _resume_number(inventory.get("board_id"))
@@ -127,6 +114,8 @@ def _resume_inventory(inventory):
         _resume_require(isinstance(receipt, dict) and receipt.get("success") is True,
                         "inventory receipt must record an actual successful read")
         query, keys = receipt.get("jql"), receipt.get("keys")
+        _resume_require(isinstance(keys, list) and all(isinstance(k, str) and KEY.fullmatch(k) for k in keys),
+                        "receipt keys must be the actual returned key list")
         match = QUERY.fullmatch(query.strip()) if isinstance(query, str) else None
         _resume_require(match is not None and int(match.group("plain") or match.group("wrapped")) == sprint,
                         "receipt changed the sprint scope/order or added an unsupported filter")
@@ -147,14 +136,12 @@ def _resume_inventory(inventory):
             if expected_token is not None:
                 used_tokens.add(expected_token)
             if not last:
-                _resume_require(keys and isinstance(next_token, str) and next_token
+                _resume_require(keys and _resume_text(next_token)
                                 and next_token not in used_tokens,
                                 "native cursor must advance with rows until a terminal page")
             expected_token = next_token
-        _resume_require(isinstance(keys, list) and all(isinstance(k, str) and KEY.fullmatch(k) for k in keys),
-                        "receipt keys must be the actual returned key list")
         _resume_require(len(keys) == len(set(keys)) and not seen.intersection(keys),
-                        "inventory receipt returned duplicate or previously excluded keys")
+                        "inventory receipt returned duplicate or previously seen keys")
         _resume_require(all(k in by_key for k in keys), "receipt key is missing from inventory")
         _resume_require(_resume_text(receipt.get("source_ref")) or _resume_text(receipt.get("response_text")),
                         "receipt needs its retained source reference or actual response text")
@@ -165,9 +152,17 @@ def _resume_inventory(inventory):
     return site, board, sprint, list(by_key.values())
 
 
+def review_counts(reviews):
+    """Count all four review states from validated review rows."""
+    counts = dict.fromkeys(STATES, 0)
+    for row in reviews:
+        counts[row["state"]] += 1
+    return counts
+
+
 def _resume_reviews(raw, inventory):
     _resume_require(isinstance(raw, (dict, list)), "checkpoint reviews must be a key map or list")
-    rows = [dict(deepcopy(v), key=k) for k, v in raw.items()] if isinstance(raw, dict) else deepcopy(raw)
+    rows = (dict(v, key=k) for k, v in raw.items()) if isinstance(raw, dict) else raw
     available = {row["key"] for row in inventory}
     seen, result, advisories = set(), [], []
     for source in rows:
@@ -178,7 +173,7 @@ def _resume_reviews(raw, inventory):
         seen.add(key)
         row = deepcopy(source)
         for field in ("evidence_refs", "remaining_reads", "source_gaps"):
-            row[field] = _resume_strings(row.get(field), field)
+            _resume_strings(row.get(field), field)
         if state in STATES[:2]:
             _resume_require(row["evidence_refs"] and not row["remaining_reads"],
                             "terminal review needs evidence and no remaining accessible reads")
@@ -221,7 +216,7 @@ def _resume_outcome(source, projects):
     row["issue_keys"] = list(dict.fromkeys(keys))
     row["projects"] = sorted({projects[k] for k in keys})
     if row["verified"]:
-        _resume_time(row.get("event_at"))
+        parse_instant(row.get("event_at"))
         url = urlsplit(row.get("source_url", ""))
         _resume_require(url.scheme in ("https", "http") and url.netloc and not url.username and not url.password,
                         "verified outcome needs a direct HTTP(S) source URL")
@@ -236,7 +231,7 @@ def prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
             _resume_require(_resume_text(value), "selection and attachment references are required")
         _resume_require(isinstance(workflow_commit, str) and re.fullmatch(r"[0-9a-f]{40}", workflow_commit),
                         "workflow_commit must be the exact loaded SHA")
-        site, board, sprint, inventory_rows = _resume_inventory(inventory)
+        site, board, sprint, inventory_rows = validate_inventory(inventory)
         _resume_require(isinstance(checkpoint, dict), "checkpoint must be an opened JSON object")
         schema = checkpoint.get("schema")
         if schema == DIAGNOSTIC_SCHEMA:
@@ -260,12 +255,18 @@ def prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
             fixture = dict(site=old.get("jira_site"), board_id=old.get("board_id"),
                            sprint_id=selected.get("id"), sprint_name=selected.get("name"),
                            start=selected.get("startDate"), actual_close=selected.get("completeDate"))
-            old_window = checkpoint.get("ledger", {}).get("sprint", {})
-            _resume_require(_resume_time(old_window.get("start")) == _resume_time(fixture["start"])
-                            and _resume_time(old_window.get("actual_close")) == _resume_time(fixture["actual_close"]),
+            old_ledger = checkpoint.get("ledger", {})
+            old_window = old_ledger.get("sprint", {})
+            _resume_require(parse_instant(old_window.get("start")) == parse_instant(fixture["start"])
+                            and parse_instant(old_window.get("actual_close")) == parse_instant(fixture["actual_close"]),
                             "canonical checkpoint manifest and ledger windows differ")
+            if {"jira_site", "board_id", "sprint_id"}.intersection(old_window):
+                _resume_require(_resume_site(old_window.get("jira_site")) == site
+                                and _resume_number(old_window.get("board_id")) == board
+                                and _resume_number(old_window.get("sprint_id")) == sprint,
+                                "canonical checkpoint ledger site/board/sprint differs from inventory")
             raw_reviews = old.get("reviews")
-            raw_outcomes = checkpoint.get("ledger", {}).get("outcomes")
+            raw_outcomes = old_ledger.get("outcomes")
             source_checkpoint = deepcopy(checkpoint.get("source_checkpoint"))
             manifest_extra = deepcopy(old)
             previous = deepcopy(checkpoint.get("provenance", []))
@@ -275,7 +276,7 @@ def prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
                         and _resume_number(fixture.get("board_id")) == board
                         and _resume_number(fixture.get("sprint_id")) == sprint,
                         "checkpoint and inventory site/board/sprint differ")
-        start, close = _resume_time(fixture.get("start")), _resume_time(fixture.get("actual_close"))
+        start, close = parse_instant(fixture.get("start")), parse_instant(fixture.get("actual_close"))
         _resume_require(close >= start and _resume_text(fixture.get("sprint_name")), "invalid selected sprint window/name")
         reviews, imported_keys, advisories = _resume_reviews(raw_reviews, inventory_rows)
         projects = {r["key"]: r["project"] for r in inventory_rows}
@@ -285,7 +286,7 @@ def prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
             row = _resume_outcome(source, projects)
             _resume_require(row["id"] not in identifiers, "checkpoint contains duplicate outcome IDs")
             identifiers.add(row["id"])
-            if row["verified"] and not start <= _resume_time(row["event_at"]) <= close:
+            if row["verified"] and not start <= parse_instant(row["event_at"]) <= close:
                 archived.append(dict(row, disposition="outside selected window"))
                 continue
             if row["kind"] == "test_pr_closed_unmerged":
@@ -302,7 +303,7 @@ def prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
                 if stale in row["details"] and any(r["key"] == issue and r["state"] != STATES[3] for r in reviews):
                     row["original_details"] = row["details"]
                     row["details"] = row["details"].replace(stale, "").strip()
-            if row["kind"] not in CANONICAL_KINDS:
+            if row["kind"] not in KIND_SECTION:
                 queue.append(row)
             else:
                 ledger_rows.append(row)
@@ -324,16 +325,16 @@ def prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
             "jira_site": site, "board_id": board, "sprint_selection": "user-selected",
             "user_selected_sprint": selected, "selection_ref": selection_ref,
             "inventory_complete": True, "inventory_sprint_id": sprint, "inventory_ref": inventory_ref,
+            "inventory_receipts": deepcopy(inventory["receipts"]),
+            "inventory_pagination": inventory.get("pagination", "key-exclusions"),
             "inventory": inventory_rows, "reviews": reviews, "classification_queue": queue,
             "batch_size": manifest.get("batch_size", 15),
         })
         manifest.pop("sprint_pages", None)
-        counts = dict(Counter({state: 0 for state in STATES}))
-        for row in reviews:
-            counts[row["state"]] += 1
         ledger = {
-            "sprint": {"start": fixture["start"], "actual_close": fixture["actual_close"]},
-            "collection_complete": counts[STATES[0]] == len(inventory_rows) and not queue,
+            "sprint": {"jira_site": site, "board_id": board, "sprint_id": sprint,
+                       "start": fixture["start"], "actual_close": fixture["actual_close"]},
+            "collection_complete": _resume_collection_complete(manifest),
             "outcomes": ledger_rows,
         }
         provenance = previous + [{
@@ -345,18 +346,17 @@ def prepare_resume(inventory, checkpoint, *, selection_ref, inventory_ref,
             "status": "mapped", "manifest": manifest, "ledger": ledger,
             "archived_outcomes": archived, "source_checkpoint": source_checkpoint,
             "classification_decisions": deepcopy(checkpoint.get("classification_decisions", {})),
-            "inventory_receipts": deepcopy(inventory["receipts"]), "provenance": provenance,
+            "inventory_receipts": manifest["inventory_receipts"], "provenance": provenance,
             "workflow": {"rulesVersion": VERSION, "commit": workflow_commit},
             "mapping_receipt": {
                 "inventory_issues": len(inventory_rows), "imported_reviews": len(imported_keys),
-                "new_not_started": len(inventory_rows) - len(imported_keys), "counts": counts,
+                "new_not_started": len(inventory_rows) - len(imported_keys), "counts": review_counts(reviews),
                 "advisory_limits_preserved_for": advisories, "outcomes_to_classify": [r["id"] for r in queue],
                 "recovery_marker_required": False,
             },
         }
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         return {"status": "invalid", "errors": [str(error)]}
-
 
 
 def _resume_collection_complete(manifest):
@@ -379,7 +379,7 @@ def apply_classifications(prepared, assignments):
     _resume_require(set(assignments) <= set(queue), "assignment references an outcome not awaiting classification")
     decisions = result.setdefault("classification_decisions", {})
     for identifier, assignment in assignments.items():
-        _resume_require(isinstance(assignment, dict) and assignment.get("kind") in CANONICAL_KINDS
+        _resume_require(isinstance(assignment, dict) and assignment.get("kind") in KIND_SECTION
                         and _resume_text(assignment.get("reason")),
                         "classification needs a canonical kind and evidence-based reason")
         row = queue.pop(identifier)
@@ -401,8 +401,8 @@ def export_checkpoint(prepared):
     result = deepcopy(prepared)
     result["schema"] = SCHEMA
     result.pop("status", None)
-    result["ledger"]["collection_complete"] = _resume_collection_complete(result["manifest"])
-    result["review_totals"] = dict(Counter({state: 0 for state in STATES}))
-    for row in result["manifest"]["reviews"]:
-        result["review_totals"][row["state"]] += 1
+    manifest = result["manifest"]
+    result["inventory_receipts"] = manifest["inventory_receipts"]
+    result["ledger"]["collection_complete"] = _resume_collection_complete(manifest)
+    result["review_totals"] = review_counts(manifest["reviews"])
     return result

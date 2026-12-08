@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "pilot-v3.8.2",
+  "rulesVersion": "pilot-v3.9",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,
@@ -29,9 +29,9 @@
     "checkpointAdapter": "scripts/resume_checkpoint.py"
   },
   "_notes": {
-    "runtimeInputs": "Supply values privately. Use sourceChannel only when configured and accessible. outputChannel is future delivery intent and is unused in a manual preview.",
+    "runtimeInputs": "Supply values privately. Use sourceChannel only when configured and accessible. Delivery is configured in the Chai task.",
     "sprintSelection": "The manual default requires selectedSprint and selectionRef. Explicit latest-closed mode requires native terminal-page proof.",
-    "files": "Resolve paths from this directory and load all files from the same exact commit. See analysis-rules.md for evidence and completion requirements."
+    "files": "Use the exact entrypoint revision for every file. Execute coverageValidator, checkpointAdapter, then runController in one isolated Python namespace."
   },
   "maxRecordedActions": null,
   "reviewBatchSize": 15,
@@ -59,7 +59,6 @@
     "selectedSprint",
     "selectionRef",
     "sourceChannel",
-    "outputChannel",
     "inventoryAttachment",
     "checkpointAttachment"
   ]

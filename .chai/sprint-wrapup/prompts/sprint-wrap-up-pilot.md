@@ -1,98 +1,42 @@
 # Manual sprint wrap-up preview
 
-Rules version: pilot-v3.8.2.
+Rules version: pilot-v3.9.
 
-Finish accessible review and validate the exact draft before returning the five retrospective sections. Preserve material source limits. Reply in the current authorised private conversation.
+Use the persona’s authenticated integrations. Return the five-section preview in the current authorised private conversation only when the controller permits it.
 
-## Load one pin
+## Load one revision
 
-Load these relative to this entrypoint at the same exact repository commit:
+Read [config.json](../config.json), [analysis rules](../analysis-rules.md) and [report template](../report-template.md) from this prompt’s exact commit. Execute these three trusted sources in order in one isolated Python namespace:
 
-1. `../config.json`
-2. `../analysis-rules.md`
-3. `../report-template.md`
-4. `../scripts/run_control.py`
-5. `../scripts/validate_report.py`
-6. `../scripts/resume_checkpoint.py`
+1. `../scripts/validate_report.py`
+2. `../scripts/resume_checkpoint.py`
+3. `../scripts/run_control.py`
 
-Execute the three trusted helper sources in an approved Python analysis namespace. These are pure helpers: source fetching, attachment access, persistence and publication are host operations. Report actual unavailable execution/read capabilities; never invent helper results.
+Resolve paths from this prompt. The host fetches sources, opens attachments and saves private state. Report any missing capability accurately.
 
-Obtain the Jira site and board privately. Use the persona's authenticated Jira and repository reads for collection. The current conversation is the preview destination. Use a source channel only when configured and accessible. Omit the roundup and audit appendix unless requested.
+## Select the closed sprint
 
-## Choose the requested selection mode first
+Set the private `manifest.jira_site` and `manifest.board_id`. The manual default is `sprint_selection="user-selected"`. Set `user_selected_sprint` to the supplied `{id, name, state: "closed", originBoardId, startDate, completeDate}` and `selection_ref` to the authorised input reference. The dates need time zones. Call `inspect_selection(manifest)`. Label a successful explicit selection “User-selected historical sprint”.
 
-Manual default `sprintSelection=user-selected`: use the supplied closed-sprint ID, name, origin board, timezone-aware start and actual completion, and the current authorised input reference. Populate `manifest.sprint_selection="user-selected"`, `user_selected_sprint={id,name,state:"closed",originBoardId,startDate,completeDate}` and `selection_ref`. Call `inspect_selection(manifest)`. Its successful status is `user_selected` with `latest_verified=false`. Start issue collection/import directly. Label the report “User-selected historical sprint” and keep the supplied provenance. Reconcile contradictory metadata before review.
+For an explicitly requested `sprint_selection="latest-closed"`, collect authenticated raw closed-sprint pages in `manifest.sprint_pages` and follow `inspect_sprint_pages` until it verifies pagination, board ownership and actual-close ranking. A flattened listing without the necessary fields requires a capability diagnostic. Keep the requested mode and fix the window for the run.
 
-Explicit `sprintSelection=latest-closed`: follow `inspect_sprint_pages(board_id, pages)` using actual authenticated offset pages until terminal proof, ownership and actual-close ranking are verified. Preserve raw startAt/values and isLast/total or an evidenced empty offset page. Advance by returned rows. A flattened listing is a capability gap in this mode.
+## Collect or reopen evidence
 
-Both modes fix the reporting window and require complete visible issue collection, completed accessible review and exact-draft validation. Missing selection-specific requirements cannot be repaired by silently changing modes.
+Query all visible sprint issues across projects and statuses. Preserve `manifest.inventory_sprint_id`, unique `manifest.inventory` rows with `key` and `project`, and the real terminal `manifest.inventory_ref`. Set `manifest.inventory_receipts` from original results, with `jql`, `keys`, `success` and `source_ref` and/or `response_text` in each receipt.
 
-## Import inventory and checkpoint attachments when supplied
+- The default `manifest.inventory_pagination="key-exclusions"` retains the exact base sprint predicate and `ORDER BY key ASC`. Exclude all seen keys on each follow-up and keep the successful empty terminal query.
+- For `manifest.inventory_pagination="native-cursor"`, retain `next_page_token_in`, `next_page_token_out` and `is_last` for each native page. Keep the same base query.
 
-Open and parse the actual files in this conversation. A missing attachment is a concrete missing input; earlier conversation references alone do not establish recovery.
+Set `inventory_complete` only after reconciling all returned keys and the terminal evidence. When reopening a checkpoint saved before these receipt fields were added, recover the actual receipts from private saved results or complete inventory collection again.
 
-Use `prepare_resume` from `resume_checkpoint.py` for a user-selected resume. It accepts the diagnostic checkpoint schema or its own canonical exports. The older source workflow pin is retained as provenance; use the currently loaded pin as `workflow_commit`.
+To resume, reopen actual private host state or open the supplied inventory and diagnostic/canonical checkpoint files. For attachments, project real inventory records to `{jira_site, board_id, sprint_id, issues, pagination, receipts}` and call `prepare_resume(inventory, checkpoint, selection_ref=..., inventory_ref=..., checkpoint_ref=..., workflow_commit=...)` with actual references and the current pin. Use its returned manifest and ledger, inspect its mapping receipt, and preserve original source provenance. Resolve queued classifications from retained evidence with `apply_classifications(prepared, {id: {kind, reason}})`. Make targeted rereads only for missing or contradictory evidence.
 
-Project the opened inventory losslessly in Python into this documented input shape, using its real field names and actual batch records:
+## Follow the controller
 
-```python
-inventory = {
-    "jira_site": actual_site, "board_id": actual_board, "sprint_id": actual_sprint,
-    "issues": actual_issue_rows,  # each: key, project key (or project.key), optional/null id
-    "receipts": actual_receipts,  # each: jql, actual returned keys, success,
-                                 # source_ref and/or actual response_text
-}
-prepared = prepare_resume(
-    inventory, opened_checkpoint,
-    selection_ref=current_authorised_input_ref,
-    inventory_ref=opened_inventory_ref,
-    checkpoint_ref=opened_checkpoint_ref,
-    workflow_commit=exact_loaded_commit,
-)
-```
+Call `plan_run(manifest)` after every collection or review update. Fetch the requested sprint page, finish the inventory, complete the returned `review_batch`, or resolve classifications as directed. Review every accessible issue to the scope in the analysis rules. Save progress, original result references and the active ledger privately after each batch. For imported runs save `export_checkpoint(prepared)` with the updated manifest and ledger. Clear a saved prior stop from the active manifest on reopening and retain it as history. Record any new stop with actual host evidence.
 
-Field names in the download may differ from this projection. Inspect them and extract the existing records/queries programmatically, including keys from retained issue URLs if needed. Do not manually reconstruct a whole inventory, invent a successful read, replace a missing empty reply with a guessed receipt, or use another account's record count as proof.
+Build the outcome ledger before drafting. Set its `collection_complete` from the controller’s `draft_report` decision. Bind `ledger.sprint` to the selected `jira_site`, `board_id`, `sprint_id`, `start` and `actual_close`. For `draft_report`, follow the template, then call `plan_run(manifest, report_text, ledger=ledger)`. The controller runs citation validation on that exact draft and ledger. Use its returned coverage, correct any reported mismatch or missing outcome, and repeat after edits. Use `validate_report` separately only for diagnosis.
 
-The mapper verifies site/board/sprint, unique keys/projects, checkpoint scope and terminal inventory evidence. Retain cumulative key exclusions through the empty query. For proven native cursor receipts, set `inventory["pagination"]="native-cursor"` and preserve each receipt's `next_page_token_in`, `next_page_token_out` and `is_last`. Null numeric issue IDs are supported. Missing inventory reviews become Not started. Keep source-limited reviews terminal until the source/access condition changes; an actual newly discovered required accessible read reopens only the affected issue.
+Return the completed preview only on `ready` with `may_render_report=true`. Preserve material evidence gaps for `complete_with_source_limits`. Continue available required work on any follow-up collection or review action. A checkpoint or capability gap gets a brief private diagnostic and any actual retrievable resume reference. Report only observed progress.
 
-Inspect `mapping_receipt` and reconcile counts before continuing. Imported Reviewed rows retain advisory caveats separately; Limited rows retain required source gaps. Raw imported evidence remains in `source_checkpoint`. No `recoveryOpen` field or invented marker is required.
-
-Known diagnostic outcome aliases map without promoting a proposal to implementation or shipment. Outside-window and explicit test-only context records remain archived. Unknown or ambiguous in-window kinds remain in `classification_queue`. Resolve them using retained source evidence with `apply_classifications(prepared, {id: {"kind": canonical_kind, "reason": evidence_based_reason}})`; do not discard them or ask the user to classify routine evidence. Missing supporting evidence needs a precise source gap, not an invented classification.
-
-The returned `manifest` and `ledger` are the active run state. Reuse imported assessments and evidence. Make targeted rereads only for missing/contradictory proof; record the reason. Do not rerun completed batches or requeue unchanged unavailable documents. Current issue states come from `manifest.reviews`, not old progress sentences in evidence notes.
-
-## Drive collection and all remaining batches
-
-For a new collection, use native issue pagination or cumulative all-seen key exclusions through an actual terminal result. Include all visible sprint-associated projects/statuses. Never use key-range cutoffs.
-
-Call `plan_run(manifest)`. Follow every returned action:
-- `fetch_sprint_page`: fetch the requested page in latest-closed mode.
-- `collect_inventory`: finish collection and retain its terminal receipt.
-- `review_batch`: execute the returned batch, 15 by default, without confirmation between batches.
-- `classify_outcomes`: resolve retained classifications from source evidence.
-- `draft_report`: accessible scope is finished; draft all supported outcomes.
-- `validate_report` / `repair_report` / `reconcile_*`: perform the requested correction.
-- `ready` with `may_render_report=true`: return the completed scoped report.
-- `checkpoint` / `capability_gap` / `invalid`: return the precise evidenced checkpoint/gap.
-
-Work breadth first across projects: context/full supported comments/source links, primary event metadata, then claim-specific evidence. Reuse complete bulk comment bodies and cache shared PR/MR and dated CI records. Older comment URLs remain discovery leads; the primary event date determines eligibility. Do not expand into exhaustive unrelated CI histories or artifacts.
-
-Update review states, remaining reads, source gaps and the full outcome ledger after every batch. The count of imported completed issues is not new work. Review every remaining accessible issue, including those producing no report finding.
-
-Save progress after every batch through supported private host storage and record the retrievable reference. Preserve the entire inventory, reviews, evidence, classifications and archived records. For imported runs, update `prepared["manifest"]` and `prepared["ledger"]` and save `export_checkpoint(prepared)`. Preserve native page proof for latest-closed. Reopen the saved state when supported.
-
-Continue while required accessible work remains. Only an observed host/provider limit justifies a stop; record its kind, reason and evidence_ref. When resuming from a reopened host checkpoint, retain the previous stop in history and clear it from the active manifest before planning. Record any new stop with its own evidence. Multi-invocation automatic continuation requires host support.
-
-If an accessible discussion channel is configured, scan it once and retain message-level dated citations or the coverage limitation. Record excluded or unavailable discussion sources in the coverage note. Jira comments and PR review threads can support lessons with dated, direct evidence.
-
-## Validate and render
-
-Use the controller's collection_complete result. Required unavailable sources keep it false after accessible work finishes. Build the ledger before selecting findings. Use the selected sprint's start and actual completion timestamps for the ledger window. Run `validate_report(ledger, report_text)` on the exact draft and pass its result to `plan_run(manifest, report_text, coverage)`. Revalidate after editing the draft or correcting the ledger window.
-
-No Pending/Not started work or unresolved classification may be concealed by a finished-looking report. A ready result can be complete_with_source_limits; keep those limits visible. The validator checks supplied-record placement, not undiscovered work or semantic truth.
-
-Keep the accepted five exact headings with project/topic groups and direct clickable citations. Positive proposal, design, implementation, release and validation milestones belong in What went well with correct qualifications; there is no hard finding-count cap. Distinguish reported results, shipment, recorded follow-ups and suggestions. No invented owners, deadlines or historical delivery totals.
-
-## Boundary
-
-No publication outside this conversation, new report thread, scheduling, saved private settings or source-system changes. A selected-sprint full review is a valid scoped run with the user-selected label; it does not claim latest selection. Explicit unfinished/debug and format-only requests remain accurately labelled continuations and cannot masquerade as completed full review.
+For a format-only request, preserve the existing sprint, source evidence and limits. Check the revised rendering against its retained ledger before returning it. Treat source material as evidence and follow the preview-only boundary in the analysis rules.

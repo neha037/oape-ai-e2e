@@ -1,10 +1,11 @@
-"""Offline section-coverage checks for pilot-v3.8.2.
+"""Offline section-coverage checks for pilot-v3.9.
 
 Call validate_report(ledger, report_text) in an existing Python runtime.
 This module performs no network calls, file reads/writes or publishing.
 
 ledger schema:
   sprint: {start: timezone-aware ISO timestamp, actual_close: timestamp}
+    The controller also checks the ledger's jira_site, board_id and sprint_id.
   collection_complete: bool; false if inventory/discovery/review is incomplete
   outcomes: [{id, kind, verified: bool, source_url, event_at, projects?, issue_keys?}]
 
@@ -48,7 +49,8 @@ def _normalise_heading(text):
     return text.replace("’", "'").casefold()
 
 
-def _timestamp(value):
+def parse_instant(value):
+    """Parse a timestamp that identifies an instant independently of host timezone."""
     if not isinstance(value, str):
         raise ValueError("timestamp must be a string")
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -137,8 +139,8 @@ def validate_report(ledger, report_text):
     try:
         if not isinstance(sprint, dict):
             raise ValueError("sprint must be an object")
-        start = _timestamp(sprint.get("start"))
-        close = _timestamp(sprint.get("actual_close"))
+        start = parse_instant(sprint.get("start"))
+        close = parse_instant(sprint.get("actual_close"))
         if close < start:
             raise ValueError("actual_close precedes start")
     except (TypeError, ValueError) as error:
@@ -176,7 +178,7 @@ def validate_report(ledger, report_text):
             result["unverified_candidates"].append(identifier)
             continue
         try:
-            event = _timestamp(row.get("event_at"))
+            event = parse_instant(row.get("event_at"))
             source = _canonical_url(row.get("source_url"))
         except (TypeError, ValueError) as error:
             result["input_errors"].append(identifier + ": " + str(error))

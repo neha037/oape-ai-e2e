@@ -1,14 +1,9 @@
 """Regression cases for retrospective coverage, using fictional records."""
 
 from copy import deepcopy
-import importlib.util
-from pathlib import Path
 import unittest
 
-SOURCE = Path(__file__).resolve().parents[1] / "scripts" / "validate_report.py"
-SPEC = importlib.util.spec_from_file_location("coverage_validator", SOURCE)
-MODULE = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(MODULE)
+from workflow_fixtures import WORKFLOW as MODULE, ledger, report
 
 
 def outcome(identifier="proposal-a", kind="proposal_merge", event="2031-01-06T12:00:00Z"):
@@ -21,22 +16,6 @@ def outcome(identifier="proposal-a", kind="proposal_merge", event="2031-01-06T12
         "issue_keys": ["ALPHA-11"],
         "projects": ["ALPHA"],
     }
-
-
-def ledger(*rows, complete=True):
-    return {
-        "sprint": {"start": "2031-01-01T00:00:00Z", "actual_close": "2031-01-14T12:00:00Z"},
-        "collection_complete": complete,
-        "outcomes": list(rows),
-    }
-
-
-def report(placements=None, index="", appendix=""):
-    placements = placements or {}
-    return index + "\n" + "\n".join(
-        "*%s*\n%s\n" % (section, placements.get(section, "No supported finding."))
-        for section in MODULE.SECTIONS
-    ) + appendix
 
 
 class CoverageTests(unittest.TestCase):
@@ -58,20 +37,16 @@ class CoverageTests(unittest.TestCase):
         result = MODULE.validate_report(ledger(row), text)
         self.assertEqual(result["missing_outcomes"][0]["required_section"], "What went well")
 
-    def test_appendix_only_does_not_count(self):
+    def test_appendix_cannot_supply_coverage(self):
         row = outcome()
-        text = report(appendix="\n*Private coverage appendix*\n" + row["source_url"])
-        self.assertEqual(MODULE.validate_report(ledger(row), text)["status"], "fail")
-
-    def test_repeated_headings_in_appendix_cannot_supply_missing_coverage(self):
-        row = outcome()
-        appendix = chr(10) + "*Private coverage appendix*" + chr(10) + report({MODULE.SECTIONS[0]: row["source_url"]})
-        self.assertEqual(MODULE.validate_report(ledger(row), report(appendix=appendix))["status"], "fail")
-
-    def test_emoji_appendix_heading_cannot_reopen_section_coverage(self):
-        row = outcome()
-        appendix = chr(10) + "📋 *Private coverage appendix*" + chr(10) + report({MODULE.SECTIONS[0]: row["source_url"]})
-        self.assertEqual(MODULE.validate_report(ledger(row), report(appendix=appendix))["status"], "fail")
+        source = row["source_url"]
+        headings = report({MODULE.SECTIONS[0]: source})
+        for marker, body in (("", source), ("", headings), ("📋 ", headings)):
+            with self.subTest(marker=marker, repeats_headings=body != source):
+                text = report(appendix=f"{marker}*Private coverage appendix*\n{body}")
+                result = MODULE.validate_report(ledger(row), text)
+                self.assertEqual(result["status"], "fail")
+                self.assertEqual(result["missing_outcomes"][0]["id"], row["id"])
 
     def test_more_than_three_outcomes_across_projects_are_all_checked(self):
         rows = [outcome("proposal-" + str(n)) for n in range(5)]

@@ -2,7 +2,6 @@
   "jiraSite": null,
   "boardId": null,
   "sourceChannel": null,
-  "outputChannel": null,
   "sprintSelection": "user-selected",
   "selectedSprint": {
     "id": null,
