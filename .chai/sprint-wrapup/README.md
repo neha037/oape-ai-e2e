@@ -10,6 +10,8 @@ Chai reads issues and linked evidence for a closed sprint through approved integ
 
 User-selected is the manual default. Request latest-closed explicitly when the persona exposes native sprint pages with terminal proof and board ownership. Both modes preserve the selected sprint window for the run.
 
+The request covers the entire review. When available, Chai runs long reviews as one asynchronous workspace task and saves private progress between batches. A manual resume is needed only after an actual stop.
+
 ## Resume a private preview
 
 Reopen the saved private checkpoint, or supply the inventory and diagnostic or canonical checkpoint files for an explicit user-selected sprint in another authorised private thread. The [checkpoint helper](scripts/resume_checkpoint.py) checks scope and inventory receipts before restoring review. Latest-closed continuation also needs its original sprint-page proof. A manual pilot finished after a same-thread resume. Unattended recovery needs separate hosted validation.

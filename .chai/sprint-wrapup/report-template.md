@@ -1,6 +1,6 @@
 # Sprint wrap-up preview template
 
-Rules version: pilot-v3.9.1.
+Rules version: pilot-v3.9.2.
 
 Use the [analysis rules](analysis-rules.md) and [config](config.json). Draft the main preview below and replace all placeholders. Return it inline in the original Slack thread only when the controller permits it. Use named operator or product groups within the retro sections, with topic groups for shared work. Use at most two sentences per finding and retain every substantive verified outcome.
 
@@ -75,4 +75,4 @@ Next: {{CONTROLLER_NEXT_STEP_OR_REQUIRED_INPUT}}
 Checkpoint: {{PRIVATE_REFERENCE_OR_STORAGE_LIMITATION}}
 ```
 
-Use this format for a missing minimum input, unfinished inventory or review, and failed validation that cannot be resolved during the run. An accessible review that finished with source limits uses the main template and discloses those limits.
+Use this format when a missing input, unavailable capability or observed host limit prevents the run from continuing. Collect and review remaining evidence within the run while it can proceed. An accessible review that finished with source limits uses the main template and discloses those limits.

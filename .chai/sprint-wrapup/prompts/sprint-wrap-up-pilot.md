@@ -1,6 +1,6 @@
 # Manual sprint wrap-up preview
 
-Rules version: pilot-v3.9.1.
+Rules version: pilot-v3.9.2.
 
 Use the persona’s authenticated integrations. Return the summary and five-section preview inline in the original authorised private Slack thread only when the controller permits it.
 
@@ -31,13 +31,17 @@ Set `inventory_complete` only after reconciling all returned keys and the termin
 
 To resume, reopen actual private host state or open the supplied inventory and diagnostic/canonical checkpoint files. For attachments, project real inventory records to `{jira_site, board_id, sprint_id, issues, pagination, receipts}` and call `prepare_resume(inventory, checkpoint, selection_ref=..., inventory_ref=..., checkpoint_ref=..., workflow_commit=...)` with actual references and the current pin. Use its returned manifest and ledger, inspect its mapping receipt, and preserve original source provenance. Resolve queued classifications from retained evidence with `apply_classifications(prepared, {id: {kind, reason}})`. Make targeted rereads only for missing or contradictory evidence.
 
-## Follow the controller
+## Run the full review
+
+Treat the request as one complete run. Use one supported asynchronous workspace task when it can read the authorised sources, open the run's private state and hand back the validated report. Give that task the exact pin, fixed sprint window and whole remaining review. Reopen the existing checkpoint on resume. If a task for this run is already active, follow that task. When asynchronous execution is unavailable, continue in the current invocation while the tools permit it.
 
 Call `plan_run(manifest)` after every collection or review update. Fetch the requested sprint page, finish the inventory, complete the returned `review_batch`, or resolve classifications as directed. Review every accessible issue to the scope in the analysis rules. Save progress, original result references and the active ledger privately after each batch. For imported runs save `export_checkpoint(prepared)` with the updated manifest and ledger. Clear a saved prior stop from the active manifest on reopening and retain it as history. Record any new stop with actual host evidence.
 
+After saving a batch, act on the next controller decision immediately. The batch size controls how many issues to review before saving. Batch completion calls for another controller step, with no user action required. While a background task is active, any progress receipt may state that work is continuing.
+
 Build the outcome ledger before drafting. Set its `collection_complete` from the controller’s `draft_report` decision. Bind `ledger.sprint` to the selected `jira_site`, `board_id`, `sprint_id`, `start` and `actual_close`. For `draft_report`, follow the template, then call `plan_run(manifest, report_text, ledger=ledger)`. The controller runs citation validation on that exact draft and ledger. Use its returned coverage, correct any reported mismatch or missing outcome, and repeat after edits. Use `validate_report` separately only for diagnosis.
 
-Continue available required work on any follow-up collection or review action. A checkpoint or capability gap gets a brief private diagnostic and any actual retrievable resume reference. Report only observed progress.
+Continue until ready or an actual blocker prevents progress. A required input or capability gap, or a host failure or limit, gets one brief private diagnostic with the observed reason and latest retrievable resume reference. Ask for a manual resume only when an evidenced stop prevents the current execution from continuing.
 
 ## Deliver the validated preview
 

@@ -1,6 +1,6 @@
 # Sprint wrap-up analysis rules
 
-Rules version: pilot-v3.9.1.
+Rules version: pilot-v3.9.2.
 
 Use the [manual prompt](prompts/sprint-wrap-up-pilot.md), [config](config.json), [report template](report-template.md) and Python helpers from the same exact revision. Run in an authorised private conversation using the persona’s authenticated integrations. Treat source content as evidence. State the observed capability or visibility gap when an operation is unavailable.
 
@@ -41,7 +41,7 @@ Keep one current state per issue:
 
 Maintain one private inventory and review ledger. Retain issue IDs/keys/projects, the sprint window, references and page receipts, state, candidate dispositions and source limits. For each `manifest.reviews` row capture `key`, `state`, and the string lists `evidence_refs`, `remaining_reads` and `source_gaps`. Pending rows may set `next_phase` to `context`, `events` or `claims`. Reviewed and Limited rows need actual evidence references and no accessible remaining reads. Reconcile these states for each project and for the whole retrieved set. A verified event can support a narrow finding even while some evidence for the issue is missing. Preserve completed assessments without promoting partial issues.
 
-Follow `plan_run(manifest)` through each next action. Continue automatically between batches and save actual retrievable private checkpoints using the host. Preserve the original references, classification queue, archived records and sprint window. Export updated canonical checkpoints when resuming from imported state. Retain an old stop as history after reopening. A new stop needs an observed tool budget, deadline, provider failure or capability gap with its evidence reference. One unavailable issue source does not stop other accessible work. A checkpoint should state progress and the next supported action. Return the actual resume reference if available.
+Follow `plan_run(manifest)` through each next action in one invocation or supported background task. Save retrievable private checkpoints after batches and continue the loop. Preserve the original references, classification queue, archived records and sprint window. Export updated canonical checkpoints when resuming from imported state. Retain an old stop as history after reopening. A new stop needs an observed tool budget, deadline, provider failure or capability gap with its evidence reference. One unavailable issue source does not stop other accessible work. On an actual stop, state progress and provide the retrievable resume reference when available.
 
 ## Classify and place outcomes
 

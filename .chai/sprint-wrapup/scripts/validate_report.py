@@ -1,4 +1,4 @@
-"""Offline section-coverage checks for pilot-v3.9.1.
+"""Offline section-coverage checks for pilot-v3.9.2.
 
 Call validate_report(ledger, report_text) in an existing Python runtime.
 This module performs no network calls, file reads/writes or publishing.
