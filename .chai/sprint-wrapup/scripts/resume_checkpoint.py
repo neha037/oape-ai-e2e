@@ -32,7 +32,7 @@ from copy import deepcopy
 import re
 from urllib.parse import urlsplit
 
-VERSION = "pilot-v3.9"
+VERSION = "pilot-v3.9.1"
 SCHEMA = "sprint-wrapup-checkpoint-v1"
 DIAGNOSTIC_SCHEMA = "oape-standalone-sprint-diagnostic-checkpoint-v1"
 STATES = ("Reviewed to scope", "Limited by unavailable evidence", "Pending", "Not started")

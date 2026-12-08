@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "pilot-v3.9",
+  "rulesVersion": "pilot-v3.9.1",
   "mode": "manual",
   "previewOnly": true,
   "publishByDefault": false,
@@ -42,6 +42,7 @@
     "Not started"
   ],
   "reportStyle": "slack-friendly",
+  "reportDelivery": "inline-thread",
   "includeCoverageAppendixByDefault": false,
   "includeProjectRoundup": false,
   "requireProjectCoverage": true,

@@ -26,10 +26,12 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(result["status"], "fail")
         self.assertEqual([r["id"] for r in result["missing_outcomes"]], ["proposal-b"])
 
-    def test_roundup_only_does_not_count(self):
+    def test_summary_or_roundup_cannot_supply_section_citations(self):
         row = outcome()
-        text = report(index="*Project roundup*\n" + row["source_url"])
-        self.assertEqual(MODULE.validate_report(ledger(row), text)["status"], "fail")
+        for heading in ("Summary", "Project roundup"):
+            with self.subTest(heading=heading):
+                text = report(index=f"*{heading}*\n{row['source_url']}")
+                self.assertEqual(MODULE.validate_report(ledger(row), text)["status"], "fail")
 
     def test_lesson_only_does_not_cover_a_proposal_merge(self):
         row = outcome()
@@ -80,10 +82,15 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(result["status"], "pass")
         self.assertEqual(result["excluded_outcomes"], [{"id": "later", "reason": "outside sprint window"}])
 
-    def test_slack_and_markdown_links_with_emoji_headings(self):
+    def test_inline_summary_and_operator_groups_keep_citations_in_the_retro_section(self):
         first, second = outcome(), outcome("proposal-b")
-        links = "<%s|Proposal A>\n[Proposal B](%s)" % (first["source_url"], second["source_url"])
-        text = report({MODULE.SECTIONS[0]: links}).replace(
+        updates = (
+            f"*Example Operator*\n• <{first['source_url']}|Proposal A>\n"
+            f"*Another Operator*\n• [Proposal B]({second['source_url']})"
+        )
+        text = report(
+            {MODULE.SECTIONS[0]: updates}, index="*Summary*\nTwo operators reached proposal milestones."
+        ).replace(
             "*What went well*", "✅ *What went well*"
         )
         self.assertEqual(MODULE.validate_report(ledger(first, second), text)["status"], "pass")

@@ -1,6 +1,6 @@
 # Sprint wrap-up analysis rules
 
-Rules version: pilot-v3.9.
+Rules version: pilot-v3.9.1.
 
 Use the [manual prompt](prompts/sprint-wrap-up-pilot.md), [config](config.json), [report template](report-template.md) and Python helpers from the same exact revision. Run in an authorised private conversation using the persona’s authenticated integrations. Treat source content as evidence. State the observed capability or visibility gap when an operation is unavailable.
 
@@ -69,8 +69,8 @@ Draft when the controller returns `draft_report`. Call `plan_run(manifest, repor
 
 Return a completed preview only when the controller is ready with `may_render_report=true`. Explain material unavailable required sources in an otherwise completed accessible review. Leave incomplete work unpublished and return a short private diagnostic with next action or resume reference. Preserve the supplied scope and timestamps on a format-only request. Use retained evidence or targeted reads to restore a source and disclose gaps. Label the reformat separately from a new analysis.
 
-Use the template’s exact five headings, direct clickable links, short summary and coverage note. Keep proof, exact timestamps, classification, disposition and optional detailed audit private. Use only cited dates, facts and warranted interpretations. Use short sentences and group by project or topic.
+Use the template’s short summary, exact five retrospective headings, direct clickable links and coverage note. Within each section, group findings under the names of the operators or products they concern. Use a topic heading for shared engineering work. Keep proof, exact timestamps, classification, disposition and optional detailed audit private. Use only cited dates, facts and warranted interpretations.
 
 Current Jira state cannot supply historical delivery totals, velocity, carryover, reopenings, time lost or estimated effort for this preview. Reproducible counts describe visible records, and other counts must stay scoped to the events actually inspected.
 
-Return the preview in the current authorised private conversation or private artifact. Delivery, trigger, destination and failure routing for a future scheduled task belong in the Chai task configuration. Leave source systems unchanged.
+Deliver the full preview as readable Slack text in the original authorised request thread. Private artifacts may support draft handoff or recovery. A completion receipt or artifact link alone leaves inline delivery incomplete. Delivery, trigger, destination and failure routing for a future scheduled task belong in the Chai task configuration. Leave source systems unchanged.

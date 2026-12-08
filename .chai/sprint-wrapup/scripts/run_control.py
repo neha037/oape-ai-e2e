@@ -1,4 +1,4 @@
-"""Offline page-proof and work-queue controller for pilot-v3.9.
+"""Offline page-proof and work-queue controller for pilot-v3.9.1.
 
 Load validate_report.py and resume_checkpoint.py first in the same namespace.
 The helpers require no network, filesystem or publishing operations.
